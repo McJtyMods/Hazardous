@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "package": "mcjty.hazardous.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": ["LegacyPlayerDataMixin"],
+  "client": ["HumanoidArmorLayerMixin", "LocalNauseaMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

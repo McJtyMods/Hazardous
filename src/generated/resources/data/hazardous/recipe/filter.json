@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "c": "minecraft:charcoal",
+    "g": "minecraft:gravel",
+    "s": "minecraft:sand"
+  },
+  "pattern": [
+    "gcg",
+    "csc",
+    "gcg"
+  ],
+  "result": {
+    "id": "hazardous:filter"
+  }
+}

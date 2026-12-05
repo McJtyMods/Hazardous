@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "c": "minecraft:clock",
+    "g": "minecraft:gold_ingot",
+    "i": "minecraft:iron_ingot",
+    "q": "minecraft:quartz",
+    "t": "minecraft:redstone_torch"
+  },
+  "pattern": [
+    "qtq",
+    "ici",
+    "qgq"
+  ],
+  "result": {
+    "id": "hazardous:dosimeter"
+  }
+}

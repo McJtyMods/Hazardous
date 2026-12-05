@@ -14,13 +14,14 @@ import mcjty.lib.varia.Tools;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -29,7 +30,7 @@ public class CommandResetResistances {
 
     public static ArgumentBuilder<CommandSourceStack, ?> register(CommandDispatcher<CommandSourceStack> dispatcher) {
         return Commands.literal("resetresistances")
-                .requires(cs -> cs.hasPermission(1))
+                .requires(Commands.hasPermission(Commands.LEVEL_MODERATORS))
                 .executes(CommandResetResistances::runSelf)
                 .then(Commands.argument("player", EntityArgument.player())
                         .executes(CommandResetResistances::runOther));
@@ -48,15 +49,15 @@ public class CommandResetResistances {
     }
 
     private static void resetResistances(CommandSourceStack source, ServerPlayer player) {
-        Set<ResourceLocation> attributeIds = collectResistanceAttributeIds(player);
+        Set<Identifier> attributeIds = collectResistanceAttributeIds(player);
 
         PlayerHazardDataDispatcher.getPlayerHazardData(player).ifPresent(store -> {
             attributeIds.addAll(store.getResistancePillAttributeIds());
             resetResistanceState(player, store, attributeIds);
         });
 
-        for (ResourceLocation attributeId : attributeIds) {
-            Attribute attribute = ForgeRegistries.ATTRIBUTES.getValue(attributeId);
+        for (Identifier attributeId : attributeIds) {
+            Holder<Attribute> attribute = BuiltInRegistries.ATTRIBUTE.get(attributeId).orElse(null);
             if (attribute == null) {
                 continue;
             }
@@ -73,20 +74,20 @@ public class CommandResetResistances {
         if (source.getEntity() == player) {
             source.sendSuccess(() -> Component.translatable("command.hazardous.resetresistances.global"), false);
         } else {
-            source.sendSuccess(() -> Component.translatable("command.hazardous.resetresistances.player", player.getGameProfile().getName()), false);
+            source.sendSuccess(() -> Component.translatable("command.hazardous.resetresistances.player", player.getGameProfile().name()), false);
         }
     }
 
-    private static Set<ResourceLocation> collectResistanceAttributeIds(ServerPlayer player) {
-        Registry<HazardType> types = Tools.getRegistryAccess(player.level()).registryOrThrow(CustomRegistries.HAZARD_TYPE_REGISTRY_KEY);
-        Set<ResourceLocation> attributeIds = new LinkedHashSet<>();
+    private static Set<Identifier> collectResistanceAttributeIds(ServerPlayer player) {
+        Registry<HazardType> types = Tools.getRegistryAccess(player.level()).lookupOrThrow(CustomRegistries.HAZARD_TYPE_REGISTRY_KEY);
+        Set<Identifier> attributeIds = new LinkedHashSet<>();
         for (HazardType type : types) {
-            ResourceLocation hazardTypeId = types.getKey(type);
+            Identifier hazardTypeId = types.getKey(type);
             if (hazardTypeId == null) {
                 continue;
             }
 
-            ResourceLocation attributeId = HazardAttributes.resolveResistanceAttributeId(hazardTypeId, type);
+            Identifier attributeId = HazardAttributes.resolveResistanceAttributeId(hazardTypeId, type);
             if (attributeId != null) {
                 attributeIds.add(attributeId);
             }
@@ -94,8 +95,8 @@ public class CommandResetResistances {
         return attributeIds;
     }
 
-    private static void resetResistanceState(ServerPlayer player, PlayerHazardData store, Set<ResourceLocation> attributeIds) {
-        for (ResourceLocation attributeId : attributeIds) {
+    private static void resetResistanceState(ServerPlayer player, PlayerHazardData store, Set<Identifier> attributeIds) {
+        for (Identifier attributeId : attributeIds) {
             TimedAttributeEffects.clearModifier(player, attributeId);
         }
         store.clearResistancePills();

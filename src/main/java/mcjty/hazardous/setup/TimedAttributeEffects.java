@@ -2,15 +2,17 @@ package mcjty.hazardous.setup;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import mcjty.hazardous.Hazardous;
 import mcjty.hazardous.data.PlayerHazardData;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.registries.ForgeRegistries;
 
-import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -18,8 +20,7 @@ import java.util.UUID;
 
 public class TimedAttributeEffects {
 
-    private static final String MODIFIER_NAME = "hazardous.resistance_pills";
-    public static final Codec<Attribute> ATTRIBUTE_CODEC = ResourceLocation.CODEC.comapFlatMap(
+    public static final Codec<Holder<Attribute>> ATTRIBUTE_CODEC = Identifier.CODEC.comapFlatMap(
             TimedAttributeEffects::decodeAttribute,
             TimedAttributeEffects::encodeAttribute
     );
@@ -34,12 +35,12 @@ public class TimedAttributeEffects {
     }
 
     private static void syncResistancePills(Player player, PlayerHazardData store, long gameTime) {
-        Set<ResourceLocation> trackedAttributes = new HashSet<>(store.getResistancePillAttributeIds());
-        Map<ResourceLocation, Double> activeBonuses = store.getActiveResistancePillBonuses(gameTime);
+        Set<Identifier> trackedAttributes = new HashSet<>(store.getResistancePillAttributeIds());
+        Map<Identifier, Double> activeBonuses = store.getActiveResistancePillBonuses(gameTime);
         trackedAttributes.addAll(activeBonuses.keySet());
 
-        for (ResourceLocation attributeId : trackedAttributes) {
-            Attribute attribute = ForgeRegistries.ATTRIBUTES.getValue(attributeId);
+        for (Identifier attributeId : trackedAttributes) {
+            Holder<Attribute> attribute = BuiltInRegistries.ATTRIBUTE.get(attributeId).orElse(null);
             if (attribute == null) {
                 continue;
             }
@@ -49,7 +50,7 @@ public class TimedAttributeEffects {
                 continue;
             }
 
-            UUID modifierId = getModifierId(attributeId);
+            Identifier modifierId = getModifierId(attributeId);
             AttributeModifier existing = instance.getModifier(modifierId);
             double amount = activeBonuses.getOrDefault(attributeId, 0.0);
             if (amount <= 0.0) {
@@ -60,15 +61,15 @@ public class TimedAttributeEffects {
             }
 
             if (existing != null
-                    && existing.getOperation() == AttributeModifier.Operation.ADDITION
-                    && Double.compare(existing.getAmount(), amount) == 0) {
+                    && existing.operation() == AttributeModifier.Operation.ADD_VALUE
+                    && Double.compare(existing.amount(), amount) == 0) {
                 continue;
             }
 
             if (existing != null) {
                 instance.removeModifier(modifierId);
             }
-            instance.addTransientModifier(new AttributeModifier(modifierId, MODIFIER_NAME, amount, AttributeModifier.Operation.ADDITION));
+            instance.addTransientModifier(new AttributeModifier(modifierId, amount, AttributeModifier.Operation.ADD_VALUE));
         }
     }
 
@@ -83,31 +84,30 @@ public class TimedAttributeEffects {
                 continue;
             }
 
-            AttributeModifier existing = instance.getModifier(effectKey.uuid());
+            AttributeModifier existing = instance.getModifier(timedModifierId(effectKey.uuid()));
             PlayerHazardData.TimedAttributeModifier activeEffect = activeEffects.get(effectKey);
             if (activeEffect == null) {
                 if (existing != null) {
-                    instance.removeModifier(effectKey.uuid());
+                    instance.removeModifier(timedModifierId(effectKey.uuid()));
                 }
                 continue;
             }
 
             if (existing != null
-                    && existing.getOperation() == activeEffect.operation()
-                    && Double.compare(existing.getAmount(), activeEffect.amount()) == 0
-                    && existing.getName().equals(activeEffect.name())) {
+                    && existing.operation() == activeEffect.operation()
+                    && Double.compare(existing.amount(), activeEffect.amount()) == 0) {
                 continue;
             }
 
             if (existing != null) {
-                instance.removeModifier(effectKey.uuid());
+                instance.removeModifier(timedModifierId(effectKey.uuid()));
             }
-            instance.addTransientModifier(new AttributeModifier(effectKey.uuid(), activeEffect.name(), activeEffect.amount(), activeEffect.operation()));
+            instance.addTransientModifier(new AttributeModifier(timedModifierId(effectKey.uuid()), activeEffect.amount(), activeEffect.operation()));
         }
     }
 
-    public static void clearModifier(Player player, ResourceLocation attributeId) {
-        Attribute attribute = ForgeRegistries.ATTRIBUTES.getValue(attributeId);
+    public static void clearModifier(Player player, Identifier attributeId) {
+        Holder<Attribute> attribute = BuiltInRegistries.ATTRIBUTE.get(attributeId).orElse(null);
         if (attribute == null) {
             return;
         }
@@ -121,7 +121,7 @@ public class TimedAttributeEffects {
     }
 
     public static void clearAllModifiers(Player player, PlayerHazardData store) {
-        for (ResourceLocation attributeId : store.getResistancePillAttributeIds()) {
+        for (Identifier attributeId : store.getResistancePillAttributeIds()) {
             clearModifier(player, attributeId);
         }
         for (PlayerHazardData.TimedAttributeKey effectKey : store.getTimedAttributeKeys()) {
@@ -131,23 +131,23 @@ public class TimedAttributeEffects {
 
     private static DataResult<AttributeModifier.Operation> decodeOperation(String operation) {
         return switch (operation) {
-            case "add", "addition" -> DataResult.success(AttributeModifier.Operation.ADDITION);
-            case "multiply_base" -> DataResult.success(AttributeModifier.Operation.MULTIPLY_BASE);
-            case "multiply_total" -> DataResult.success(AttributeModifier.Operation.MULTIPLY_TOTAL);
+            case "add", "addition" -> DataResult.success(AttributeModifier.Operation.ADD_VALUE);
+            case "multiply_base" -> DataResult.success(AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+            case "multiply_total" -> DataResult.success(AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
             default -> DataResult.error(() -> "Unknown attribute modifier operation '" + operation + "'");
         };
     }
 
-    private static DataResult<Attribute> decodeAttribute(ResourceLocation attributeId) {
-        Attribute attribute = ForgeRegistries.ATTRIBUTES.getValue(attributeId);
+    private static DataResult<Holder<Attribute>> decodeAttribute(Identifier attributeId) {
+        Holder<Attribute> attribute = BuiltInRegistries.ATTRIBUTE.get(attributeId).orElse(null);
         if (attribute == null) {
             return DataResult.error(() -> "Unknown attribute '" + attributeId + "'");
         }
         return DataResult.success(attribute);
     }
 
-    private static ResourceLocation encodeAttribute(Attribute attribute) {
-        ResourceLocation attributeId = ForgeRegistries.ATTRIBUTES.getKey(attribute);
+    private static Identifier encodeAttribute(Holder<Attribute> attribute) {
+        Identifier attributeId = attribute.unwrapKey().map(ResourceKey::identifier).orElse(null);
         if (attributeId == null) {
             throw new IllegalStateException("Cannot encode unregistered attribute " + attribute);
         }
@@ -156,9 +156,9 @@ public class TimedAttributeEffects {
 
     private static String encodeOperation(AttributeModifier.Operation operation) {
         return switch (operation) {
-            case ADDITION -> "add";
-            case MULTIPLY_BASE -> "multiply_base";
-            case MULTIPLY_TOTAL -> "multiply_total";
+            case ADD_VALUE -> "add";
+            case ADD_MULTIPLIED_BASE -> "multiply_base";
+            case ADD_MULTIPLIED_TOTAL -> "multiply_total";
         };
     }
 
@@ -174,10 +174,14 @@ public class TimedAttributeEffects {
             return;
         }
 
-        instance.removeModifier(effectKey.uuid());
+        instance.removeModifier(timedModifierId(effectKey.uuid()));
     }
 
-    private static UUID getModifierId(ResourceLocation attributeId) {
-        return UUID.nameUUIDFromBytes(("hazardous:resistance_pills:" + attributeId).getBytes(StandardCharsets.UTF_8));
+    private static Identifier getModifierId(Identifier attributeId) {
+        return Identifier.fromNamespaceAndPath(Hazardous.MODID, "resistance_pills/" + attributeId.getNamespace() + "/" + attributeId.getPath());
+    }
+
+    private static Identifier timedModifierId(UUID uuid) {
+        return Identifier.fromNamespaceAndPath(Hazardous.MODID, "timed_attribute/" + uuid);
     }
 }

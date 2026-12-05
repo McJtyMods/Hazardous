@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "f": "hazardous:filter",
+    "g": "minecraft:glass",
+    "i": "minecraft:iron_ingot"
+  },
+  "pattern": [
+    "iii",
+    "gfg",
+    "iii"
+  ],
+  "result": {
+    "id": "hazardous:gasmask"
+  }
+}

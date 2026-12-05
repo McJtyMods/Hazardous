@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "c": "minecraft:comparator",
+    "d": "minecraft:diamond",
+    "i": "minecraft:iron_ingot",
+    "q": "minecraft:quartz",
+    "t": "minecraft:redstone_torch"
+  },
+  "pattern": [
+    "qtq",
+    "dcd",
+    "qiq"
+  ],
+  "result": {
+    "id": "hazardous:geiger_counter"
+  }
+}

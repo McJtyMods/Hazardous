@@ -1,7 +1,7 @@
 package mcjty.hazardous.items;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
@@ -12,7 +12,7 @@ public final class TooltipNameHelper {
     private TooltipNameHelper() {
     }
 
-    public static String getAttributeName(@Nullable ResourceLocation attributeId) {
+    public static String getAttributeName(@Nullable Identifier attributeId) {
         if (attributeId == null) {
             return "disabled";
         }
@@ -20,7 +20,7 @@ public final class TooltipNameHelper {
         return translatedOrFallback(getAttributeTranslationKey(attributeId), humanize(attributeId));
     }
 
-    public static String getHazardTypeName(@Nullable ResourceLocation hazardTypeId) {
+    public static String getHazardTypeName(@Nullable Identifier hazardTypeId) {
         if (hazardTypeId == null) {
             return "disabled";
         }
@@ -28,11 +28,11 @@ public final class TooltipNameHelper {
         return translatedOrFallback(getHazardTypeTranslationKey(hazardTypeId), humanize(hazardTypeId));
     }
 
-    private static String getAttributeTranslationKey(ResourceLocation attributeId) {
+    private static String getAttributeTranslationKey(Identifier attributeId) {
         return "attribute.name." + attributeId.getNamespace() + "." + attributeId.getPath();
     }
 
-    private static String getHazardTypeTranslationKey(ResourceLocation hazardTypeId) {
+    private static String getHazardTypeTranslationKey(Identifier hazardTypeId) {
         return "hazardtype." + hazardTypeId.getNamespace() + "." + hazardTypeId.getPath();
     }
 
@@ -41,7 +41,7 @@ public final class TooltipNameHelper {
         return translationKey.equals(translated) ? fallback : translated;
     }
 
-    private static String humanize(ResourceLocation id) {
+    private static String humanize(Identifier id) {
         String namespace = humanizeToken(id.getNamespace());
         String path = humanizeToken(id.getPath());
         if ("minecraft".equals(id.getNamespace()) || "hazardous".equals(id.getNamespace())) {
