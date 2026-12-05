@@ -1,78 +1,52 @@
 package mcjty.hazardous;
 
-import mcjty.hazardous.client.ClientItemEmissionData;
-import mcjty.hazardous.client.ItemEmissionTooltipHandler;
-import mcjty.hazardous.client.RadiationOverlayRenderer;
-import mcjty.hazardous.client.ClientFxManager;
-import mcjty.hazardous.client.ClientRegistration;
-import mcjty.hazardous.client.SoundController;
+import mcjty.hazardous.commands.ModCommands;
 import mcjty.hazardous.data.CustomRegistries;
-import mcjty.hazardous.datagen.DataGenerators;
 import mcjty.hazardous.setup.Config;
 import mcjty.hazardous.setup.Messages;
 import mcjty.hazardous.setup.ModSetup;
 import mcjty.hazardous.setup.Registration;
-import mcjty.lib.datagen.DataGen;
-import net.minecraft.world.entity.Entity;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.data.event.GatherDataEvent;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
-import net.minecraftforge.fml.loading.FMLEnvironment;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-@Mod(Hazardous.MODID)
-public class Hazardous {
+import java.util.List;
+
+public class Hazardous implements ModInitializer {
+
     public static final String MODID = "hazardous";
     public static final Logger LOGGER = LogManager.getLogger(MODID);
+    public static final ModSetup setup = new ModSetup();
 
-    public static ModSetup setup = new ModSetup();
-    public static Hazardous instance;
-
-    public Hazardous() {
-        IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
-        Dist dist = FMLEnvironment.dist;
-        instance = this;
-
+    @Override
+    public void onInitialize() {
         Config.register();
-        bus.addListener(Config::onConfigLoading);
-        bus.addListener(Config::onConfigReloading);
-        Registration.register(bus);
-        bus.addListener(setup::init);
-        bus.addListener(this::onDataGen);
-        IEventBus forgeBus = MinecraftForge.EVENT_BUS;
-        forgeBus.addListener(CustomRegistries::onDatapackSync);
-        forgeBus.addListener(Messages::onDatapackSync);
-        forgeBus.addListener(EventHandlers::registerCapabilities);
-        forgeBus.addGenericListener(Entity.class, EventHandlers::onEntityConstructing);
-        forgeBus.addListener(EventHandlers::onPlayerCloned);
-        forgeBus.addListener(EventHandlers::onPlayerRespawn);
-        forgeBus.addListener(EventHandlers::onPlayerLoggedOut);
-        forgeBus.addListener(EventHandlers::onPlayerTickEvent);
-        forgeBus.addListener(EventHandlers::commandRegister);
+        Registration.register();
+        CustomRegistries.init();
+        Messages.registerMessages();
+        setup.init();
 
-        if (dist.isClient()) {
-            bus.addListener(ClientRegistration::onClientSetup);
-            bus.addListener(ClientRegistration::registerLayerDefinitions);
-            bus.addListener(ClientRegistration::addLayers);
-            forgeBus.addListener(ClientFxManager::onClientTick);
-            forgeBus.addListener(ClientFxManager::onCameraAngles);
-            forgeBus.addListener(ClientFxManager::onRenderOverlay);
-            forgeBus.addListener(RadiationOverlayRenderer::onRender);
-            forgeBus.addListener(SoundController::onClientTick);
-            forgeBus.addListener(SoundController::onPlaySound);
-            forgeBus.addListener(SoundController::onRightClickItem);
-            forgeBus.addListener(ItemEmissionTooltipHandler::onItemTooltip);
-            forgeBus.addListener(ClientItemEmissionData::onLogout);
-        }
-    }
-
-    private void onDataGen(GatherDataEvent event) {
-        DataGen datagen = new DataGen(MODID, event);
-        DataGenerators.datagen(datagen);
-        datagen.generate();
+        CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> ModCommands.register(dispatcher));
+        ServerTickEvents.START_LEVEL_TICK.register(level -> level.players().forEach(EventHandlers::onPlayerTick));
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, player, alive) -> {
+            if (!alive) {
+                EventHandlers.onPlayerRespawn(player);
+            }
+        });
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+                Messages.syncItemEmissionRules(List.of(handler.player), server.registryAccess()));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> EventHandlers.onPlayerLoggedOut(handler.player));
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> CustomRegistries.validate(server.registryAccess()));
+        ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
+            if (success) {
+                CustomRegistries.validate(server.registryAccess());
+                Messages.syncItemEmissionRules(server.getPlayerList().getPlayers(), server.registryAccess());
+            }
+        });
     }
 }

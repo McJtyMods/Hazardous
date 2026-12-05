@@ -1,21 +1,21 @@
 package mcjty.hazardous.compat;
 
 import mcjty.lib.varia.Logging;
-import mcjty.lostcities.api.ILostCities;
+import mcjty.lostcities.LostCities;
 import mcjty.lostcities.api.ILostChunkInfo;
+import mcjty.lostcities.api.ILostCities;
 import mcjty.lostcities.api.ILostCityCityStyle;
 import mcjty.lostcities.api.ILostCityInfo;
 import mcjty.lostcities.api.ILostCityInformation;
-import net.minecraft.resources.ResourceLocation;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.fml.InterModComms;
-import net.minecraftforge.fml.ModList;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -24,12 +24,13 @@ public class LostCityCompat {
     private static boolean hasLostCities = false;
 
     public static void register() {
-        hasLostCities = ModList.get().isLoaded(ILostCities.LOSTCITIES);
+        hasLostCities = FabricLoader.getInstance().isModLoaded(ILostCities.LOSTCITIES);
         if (hasLostCities()) {
             registerInternal();
         }
     }
 
+    private static ILostCities lostCities;
     private static boolean registered = false;
 
     public static boolean hasLostCities() {
@@ -60,7 +61,7 @@ public class LostCityCompat {
         if (searchRadiusBlocks <= 0) {
             return List.of();
         }
-        ILostCityInformation info = LostCityInternal.lostCities.getLostInfo(level);
+        ILostCityInformation info = lostCities.getLostInfo(level);
         if (info == null) {
             return List.of();
         }
@@ -69,13 +70,13 @@ public class LostCityCompat {
             return List.of();
         }
 
-        ChunkPos origin = new ChunkPos(pos);
+        ChunkPos origin = ChunkPos.containing(pos);
         int chunkRadius = Math.max(1, (int) Math.ceil(searchRadiusBlocks / 16.0));
         Map<SourceKey, CitySource> sources = new LinkedHashMap<>();
         for (int dx = -chunkRadius; dx <= chunkRadius; dx++) {
             for (int dz = -chunkRadius; dz <= chunkRadius; dz++) {
-                int chunkX = origin.x + dx;
-                int chunkZ = origin.z + dz;
+                int chunkX = origin.x() + dx;
+                int chunkZ = origin.z() + dz;
                 ILostChunkInfo chunkInfo = info.getChunkInfo(chunkX, chunkZ);
                 if (!matcher.matches(chunkInfo)) {
                     continue;
@@ -97,12 +98,12 @@ public class LostCityCompat {
 
     @Nullable
     private static ChunkData getChunkData(Level level, BlockPos pos) {
-        ILostCityInformation info = LostCityInternal.lostCities.getLostInfo(level);
+        ILostCityInformation info = lostCities.getLostInfo(level);
         if (info == null) {
             return null;
         }
-        ChunkPos chunkPos = new ChunkPos(pos);
-        return new ChunkData(chunkPos, info.getChunkInfo(chunkPos.x, chunkPos.z));
+        ChunkPos chunkPos = ChunkPos.containing(pos);
+        return new ChunkData(chunkPos, info.getChunkInfo(chunkPos.x(), chunkPos.z()));
     }
 
     private static int resolveCityRange(ILostChunkInfo chunkInfo, double widthBlocks, double heightBlocks) {
@@ -116,7 +117,7 @@ public class LostCityCompat {
     private record ChunkData(ChunkPos chunkPos, ILostChunkInfo chunkInfo) {
     }
 
-    private record SourceKey(ResourceLocation buildingType, int originChunkX, int originChunkZ, int widthChunks, int heightChunks) {
+    private record SourceKey(Identifier buildingType, int originChunkX, int originChunkZ, int widthChunks, int heightChunks) {
     }
 
     private record InternalCitySource(SourceKey key, CitySource source) {
@@ -158,8 +159,8 @@ public class LostCityCompat {
                 if (multiBuildingInfo == null) {
                     return null;
                 }
-                int originChunkX = chunkPos.x - multiBuildingInfo.offsetX();
-                int originChunkZ = chunkPos.z - multiBuildingInfo.offsetZ();
+                int originChunkX = chunkPos.x() - multiBuildingInfo.offsetX();
+                int originChunkZ = chunkPos.z() - multiBuildingInfo.offsetZ();
                 int widthChunks = Math.max(1, multiBuildingInfo.w());
                 int heightChunks = Math.max(1, multiBuildingInfo.h());
                 double widthBlocks = widthChunks * 16.0;
@@ -176,12 +177,12 @@ public class LostCityCompat {
                 double centerX = chunkPos.getMinBlockX() + 8.0;
                 double centerZ = chunkPos.getMinBlockZ() + 8.0;
                 int falloffRange = resolveCityRange(chunkInfo, 16.0, 16.0);
-                ResourceLocation buildingType = chunkInfo.getBuildingId();
+                Identifier buildingType = chunkInfo.getBuildingId();
                 if (buildingType == null) {
                     return null;
                 }
                 return new InternalCitySource(
-                        new SourceKey(buildingType, chunkPos.x, chunkPos.z, 1, 1),
+                        new SourceKey(buildingType, chunkPos.x(), chunkPos.z(), 1, 1),
                         new CitySource(centerX, centerZ, falloffRange));
             }
 
@@ -195,7 +196,7 @@ public class LostCityCompat {
         }
         registered = true;
         Logging.log("Hazardous detected LostCities: enabling support");
-        InterModComms.sendTo(ILostCities.LOSTCITIES, ILostCities.GET_LOST_CITIES, LostCityInternal.GetLostCity::new);
+        lostCities = LostCities.lostCitiesImp;
     }
 
     public record CityArea(int searchRadiusBlocks) {

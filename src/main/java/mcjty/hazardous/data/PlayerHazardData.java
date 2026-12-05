@@ -6,37 +6,38 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import mcjty.hazardous.Hazardous;
 import mcjty.hazardous.setup.TimedAttributeEffects;
+import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 
 import java.util.*;
 
 /**
- * Stores accumulated dose per HazardType (identified by ResourceLocation)
+ * Stores accumulated dose per HazardType (identified by Identifier)
  * Additionally stores resistance pill and timed attribute effects
  * for a given player.
  */
 public class PlayerHazardData {
 
-    private final Map<ResourceLocation, Double> doses = new HashMap<>();
-    private final Map<ResourceLocation, List<ResistancePillEffect>> resistancePills = new HashMap<>();
-    private final Map<Attribute, List<TimedAttributeEffect>> timedAttributes = new HashMap<>();
+    private final Map<Identifier, Double> doses = new HashMap<>();
+    private final Map<Identifier, List<ResistancePillEffect>> resistancePills = new HashMap<>();
+    private final Map<Holder<Attribute>, List<TimedAttributeEffect>> timedAttributes = new HashMap<>();
 
-    private static final Codec<Map<ResourceLocation, Double>> DOSE_CODEC = Codec.unboundedMap(ResourceLocation.CODEC, Codec.DOUBLE);
-    private static final Codec<Map<ResourceLocation, List<ResistancePillEffect>>> RESISTANCE_PILLS_CODEC =
-            Codec.unboundedMap(ResourceLocation.CODEC, ResistancePillEffect.CODEC.listOf());
-    private static final Codec<Map<Attribute, List<TimedAttributeEffect>>> TIMED_ATTRIBUTES_CODEC =
+    private static final Codec<Map<Identifier, Double>> DOSE_CODEC = Codec.unboundedMap(Identifier.CODEC, Codec.DOUBLE);
+    private static final Codec<Map<Identifier, List<ResistancePillEffect>>> RESISTANCE_PILLS_CODEC =
+            Codec.unboundedMap(Identifier.CODEC, ResistancePillEffect.CODEC.listOf());
+    private static final Codec<Map<Holder<Attribute>, List<TimedAttributeEffect>>> TIMED_ATTRIBUTES_CODEC =
             Codec.unboundedMap(TimedAttributeEffects.ATTRIBUTE_CODEC, TimedAttributeEffect.CODEC.listOf());
 
-    public double getDose(ResourceLocation hazardType) {
+    public double getDose(Identifier hazardType) {
         return doses.getOrDefault(hazardType, 0.0);
     }
 
-    public void setDose(ResourceLocation hazardType, double value) {
+    public void setDose(Identifier hazardType, double value) {
         if (value == 0.0) {
             doses.remove(hazardType);
         } else {
@@ -44,7 +45,7 @@ public class PlayerHazardData {
         }
     }
 
-    public double removeDose(ResourceLocation hazardType, double amount) {
+    public double removeDose(Identifier hazardType, double amount) {
         if (amount <= 0.0) {
             return 0.0;
         }
@@ -80,7 +81,7 @@ public class PlayerHazardData {
         oldStore.timedAttributes.forEach((attribute, effects) -> this.timedAttributes.put(attribute, new ArrayList<>(effects)));
     }
 
-    public boolean addResistancePillEffect(ResourceLocation attributeId, double amount, long expiresAt, int maxStacks, long gameTime) {
+    public boolean addResistancePillEffect(Identifier attributeId, double amount, long expiresAt, int maxStacks, long gameTime) {
         if (amount <= 0.0) {
             return false;
         }
@@ -96,11 +97,11 @@ public class PlayerHazardData {
         return true;
     }
 
-    public Set<ResourceLocation> getResistancePillAttributeIds() {
+    public Set<Identifier> getResistancePillAttributeIds() {
         return Set.copyOf(resistancePills.keySet());
     }
 
-    public boolean addTimedAttributeEffect(Attribute attribute, UUID uuid, String name, double amount, AttributeModifier.Operation operation, long expiresAt, long gameTime) {
+    public boolean addTimedAttributeEffect(Holder<Attribute> attribute, UUID uuid, String name, double amount, AttributeModifier.Operation operation, long expiresAt, long gameTime) {
         if (amount == 0.0 || expiresAt <= gameTime) {
             return false;
         }
@@ -111,13 +112,13 @@ public class PlayerHazardData {
         return true;
     }
 
-    public Set<Attribute> getTimedAttributeAttributes() {
+    public Set<Holder<Attribute>> getTimedAttributeAttributes() {
         return Set.copyOf(timedAttributes.keySet());
     }
 
     public Set<TimedAttributeKey> getTimedAttributeKeys() {
         Set<TimedAttributeKey> keys = new java.util.HashSet<>();
-        for (Map.Entry<Attribute, List<TimedAttributeEffect>> entry : timedAttributes.entrySet()) {
+        for (Map.Entry<Holder<Attribute>, List<TimedAttributeEffect>> entry : timedAttributes.entrySet()) {
             for (TimedAttributeEffect effect : entry.getValue()) {
                 keys.add(new TimedAttributeKey(entry.getKey(), effect.uuid()));
             }
@@ -127,9 +128,9 @@ public class PlayerHazardData {
 
     public Map<TimedAttributeKey, TimedAttributeModifier> getActiveTimedAttributeEffects(long gameTime) {
         Map<TimedAttributeKey, TimedAttributeModifier> activeEffects = new HashMap<>();
-        Iterator<Map.Entry<Attribute, List<TimedAttributeEffect>>> entryIterator = timedAttributes.entrySet().iterator();
+        Iterator<Map.Entry<Holder<Attribute>, List<TimedAttributeEffect>>> entryIterator = timedAttributes.entrySet().iterator();
         while (entryIterator.hasNext()) {
-            Map.Entry<Attribute, List<TimedAttributeEffect>> entry = entryIterator.next();
+            Map.Entry<Holder<Attribute>, List<TimedAttributeEffect>> entry = entryIterator.next();
             pruneExpiredTimedAttributeEffects(entry.getValue(), gameTime);
             if (entry.getValue().isEmpty()) {
                 entryIterator.remove();
@@ -142,19 +143,19 @@ public class PlayerHazardData {
         return activeEffects;
     }
 
-    public Map<ResourceLocation, Double> getActiveResistancePillBonuses(long gameTime) {
-        Map<ResourceLocation, Double> activeBonuses = new HashMap<>();
-        for (Map.Entry<ResourceLocation, ResistancePillStatus> entry : getActiveResistancePillStatuses(gameTime).entrySet()) {
+    public Map<Identifier, Double> getActiveResistancePillBonuses(long gameTime) {
+        Map<Identifier, Double> activeBonuses = new HashMap<>();
+        for (Map.Entry<Identifier, ResistancePillStatus> entry : getActiveResistancePillStatuses(gameTime).entrySet()) {
             activeBonuses.put(entry.getKey(), entry.getValue().amount());
         }
         return activeBonuses;
     }
 
-    public Map<ResourceLocation, ResistancePillStatus> getActiveResistancePillStatuses(long gameTime) {
-        Map<ResourceLocation, ResistancePillStatus> activeBonuses = new HashMap<>();
-        Iterator<Map.Entry<ResourceLocation, List<ResistancePillEffect>>> entryIterator = resistancePills.entrySet().iterator();
+    public Map<Identifier, ResistancePillStatus> getActiveResistancePillStatuses(long gameTime) {
+        Map<Identifier, ResistancePillStatus> activeBonuses = new HashMap<>();
+        Iterator<Map.Entry<Identifier, List<ResistancePillEffect>>> entryIterator = resistancePills.entrySet().iterator();
         while (entryIterator.hasNext()) {
-            Map.Entry<ResourceLocation, List<ResistancePillEffect>> entry = entryIterator.next();
+            Map.Entry<Identifier, List<ResistancePillEffect>> entry = entryIterator.next();
             double total = 0.0;
             int stacks = 0;
             long latestExpiry = 0L;
@@ -181,7 +182,7 @@ public class PlayerHazardData {
         effects.removeIf(timedAttributeEffect -> timedAttributeEffect.expiresAt() <= gameTime);
     }
 
-    public Tag saveNBTData() {
+    public CompoundTag saveNBTData() {
         CompoundTag compound = new CompoundTag();
         encodeField("doses", DOSE_CODEC, doses, compound);
         encodeField("resistancePills", RESISTANCE_PILLS_CODEC, resistancePills, compound);
@@ -243,7 +244,7 @@ public class PlayerHazardData {
     public record ResistancePillStatus(double amount, int stacks, long expiresAt) {
     }
 
-    public record TimedAttributeKey(Attribute attribute, UUID uuid) {
+    public record TimedAttributeKey(Holder<Attribute> attribute, UUID uuid) {
     }
 
     public record TimedAttributeModifier(UUID uuid, String name, double amount, AttributeModifier.Operation operation, long expiresAt) {

@@ -1,41 +1,43 @@
 buildscript {
     repositories {
-        maven { url = 'https://maven.minecraftforge.net/' }
-        maven { url = 'https://maven.parchmentmc.org' }
-        maven { url = 'https://plugins.gradle.org/m2/' }
         maven { url = 'https://maven.firstdark.dev/releases' }
         mavenCentral()
         gradlePluginPortal()
     }
     dependencies {
-        classpath group: 'net.minecraftforge.gradle', name: 'ForgeGradle', version: '5.1.+', changing: true
-        classpath 'org.parchmentmc:librarian:1.+'
-        classpath 'com.hypherionmc.modutils:modpublisher:2.0.4'
+        classpath 'com.hypherionmc.modutils:modpublisher:2.2.1'
     }
 }
 
-apply plugin: 'com.hypherionmc.modutils.modpublisher'
-apply plugin: 'net.minecraftforge.gradle'
-apply plugin: 'org.parchmentmc.librarian.forgegradle'
-apply plugin: 'eclipse'
-apply plugin: 'maven-publish'
-if (project.file('../gradletools.gradle').exists()) {
-    apply from: '../gradletools.gradle'
-} else {
-    apply from: 'https://raw.githubusercontent.com/McJtyMods/MultiWorkspace/1.20_tech/gradletools.gradle'
+plugins {
+    id 'java-library'
+    id 'eclipse'
+    id 'idea'
+    id 'maven-publish'
+    id 'net.fabricmc.fabric-loom' version '1.17.17'
 }
 
+apply plugin: 'com.hypherionmc.modutils.modpublisher'
+
+def localGradleTools = [
+        project.findProperty('gradletools_path') ? file(project.property('gradletools_path')) : null,
+        rootProject.file('gradletools.gradle'),
+        file('../Multi_fabric/gradletools.gradle'),
+        file('gradletools.gradle')
+].find { it != null && it.isFile() }
+apply from: localGradleTools ?: 'https://raw.githubusercontent.com/McJtyMods/MultiWorkspace/26.2_fabric/gradletools.gradle'
+
 group = "com.github.mcjty"
-archivesBaseName = "hazardous"
-java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+base.archivesName = "hazardous-fabric"
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 if (System.getenv('BUILD_NUMBER') != null) {
     version += "-${System.getenv('BUILD_NUMBER')}"
 }
 
 repos()
-runs('hazardous')
-jars('hazardous')
+runs()
+jars()
 
 sourceSets.main.resources {
     srcDir 'src/generated/resources'
@@ -43,13 +45,40 @@ sourceSets.main.resources {
 
 dependencies {
     mc()
-    jei()
-    top()
     mcjtylib()
-    lostcities()
-    curios()
-    runtimeOnly fg.deobf("curse.maven:embeddium-908741:5681725")
-    runtimeOnly fg.deobf("curse.maven:oculus-581495:6020952")
+    config()
+    energy()
+    if (findProject(':LostCities') != null) {
+        implementation project(':LostCities')
+    } else {
+        compileOnly 'maven.modrinth:8VDCUS3b:26.2-11.0.5-fabric'
+    }
+    compileOnly "eu.pb4:trinkets:${hazardous_trinkets_version}"
+    runtimeOnly "eu.pb4:trinkets:${hazardous_trinkets_version}"
 }
 
-modpublisher([], ['mcjtylib'], [], ['mcjtylib'], [])
+processResources {
+    exclude '.cache/**'
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand version: project.version }
+}
+
+repositories {
+    maven { url = "https://api.modrinth.com/maven" }
+}
+
+modpublisher(['trinkets-updated', 'the-lost-cities'], ['mcjtylib', 'fabric-api', 'forge-config-api-port'], ['XaT8sLP6', 'the-lost-cities'], ['mcjtylib', 'fabric-api', 'forge-config-api-port'], [])
+
+def localMods = ['McJtyLib', 'TheOneProbe', 'LostCities'].findAll { findProject(":${it}") != null }
+localMods.each { modName ->
+    evaluationDependsOn(":${modName}")
+    loom.mods.register(modName.toLowerCase()) { sourceSet project(":${modName}").sourceSets.main }
+}
+
+tasks.withType(JavaExec).configureEach {
+    def sources = localMods.collect { project(":${it}") }
+    def sourceJars = sources.collect { it.tasks.named('jar', Jar).get().archiveFile.get().asFile } as Set
+    dependsOn tasks.named('classes'), sources.collect { it.tasks.named('classes') }
+    def launchClasspath = files(classpath.files)
+    classpath = launchClasspath.filter { !sourceJars.contains(it) } + files(sources.collect { it.sourceSets.main.output })
+}

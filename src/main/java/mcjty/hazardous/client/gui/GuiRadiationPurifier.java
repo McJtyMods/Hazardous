@@ -11,7 +11,7 @@ import mcjty.lib.gui.layout.VerticalLayout;
 import mcjty.lib.gui.widgets.EnergyBar;
 import mcjty.lib.gui.widgets.Label;
 import mcjty.lib.gui.widgets.Panel;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
@@ -28,12 +28,11 @@ public class GuiRadiationPurifier extends GenericGuiContainer<RadiationPurifierC
     private Label status;
 
     public GuiRadiationPurifier(RadiationPurifierControllerBlockEntity tileEntity, GenericContainer container, Inventory inventory) {
-        super(tileEntity, container, inventory, Registration.RADIATION_PURIFIER_CONTROLLER.get().getManualEntry());
-        imageWidth = WIDTH;
-        imageHeight = HEIGHT;
+        super(container, inventory, Component.translatable("gui.hazardous.radiation_purifier"), Registration.RADIATION_PURIFIER_CONTROLLER.get().getManualEntry());
+        setWindowDimensions(WIDTH, HEIGHT);
     }
 
-    public static void register() {
+    public static void registerScreen() {
         register(Registration.RADIATION_PURIFIER_MENU.get(), GuiRadiationPurifier::new);
     }
 
@@ -59,13 +58,13 @@ public class GuiRadiationPurifier extends GenericGuiContainer<RadiationPurifierC
     }
 
     @Override
-    protected void renderBg(@Nonnull GuiGraphics graphics, float partialTicks, int mouseX, int mouseY) {
-        boolean formed = tileEntity.getBlockState().getValue(RadiationPurifierControllerBlock.FORMED);
-        boolean active = tileEntity.getBlockState().getValue(RadiationPurifierControllerBlock.ACTIVE);
+    protected void renderBg(@Nonnull GuiGraphicsExtractor graphics, float partialTicks, int mouseX, int mouseY) {
+        boolean formed = getBE().getBlockState().getValue(RadiationPurifierControllerBlock.FORMED);
+        boolean active = getBE().getBlockState().getValue(RadiationPurifierControllerBlock.ACTIVE);
         String key = !formed ? "gui.hazardous.radiation_purifier.unformed"
                 : active ? "gui.hazardous.radiation_purifier.active" : "gui.hazardous.radiation_purifier.no_power";
         status.text(Component.translatable(key).getString());
         updateEnergyBar(energyBar);
-        drawWindow(graphics);
+        drawWindow(graphics, partialTicks, mouseX, mouseY);
     }
 }

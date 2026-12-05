@@ -13,13 +13,13 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -27,11 +27,9 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.registries.ForgeRegistries;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.Nullable;
 
@@ -41,30 +39,30 @@ public class HazardManager {
 
     private static final double MIN_EFFECTIVE_RADIATION = 1.0e-6;
     private static final int OUTSIDE_CITY_SOURCE_SEARCH_RADIUS = 128;
-    private static final Map<Pair<ResourceKey<Level>, ResourceLocation>, Double> lastCachedValue = new HashMap<>();
+    private static final Map<Pair<ResourceKey<Level>, Identifier>, Double> lastCachedValue = new HashMap<>();
     private static final Map<HazardType.Blocking.Absorption, AbsorptionModel> ABSORPTION_MODELS = new HashMap<>();
 
-    public record TooltipEmission(ResourceLocation hazardTypeId, double intensity) {
+    public record TooltipEmission(Identifier hazardTypeId, double intensity) {
     }
 
-    public record ItemEmissionRule(ResourceLocation hazardTypeId, double baseIntensity, List<ItemStackPredicate> stacks) {
+    public record ItemEmissionRule(Identifier hazardTypeId, double baseIntensity, List<ItemStackPredicate> stacks) {
     }
 
     public static double getHazardValue(HazardType type, Level level, Player player) {
-        Registry<HazardSource> sources = Tools.getRegistryAccess(level).registryOrThrow(CustomRegistries.HAZARD_SOURCE_REGISTRY_KEY);
-        Registry<HazardType> types = Tools.getRegistryAccess(level).registryOrThrow(CustomRegistries.HAZARD_TYPE_REGISTRY_KEY);
+        Registry<HazardSource> sources = Tools.getRegistryAccess(level).lookupOrThrow(CustomRegistries.HAZARD_SOURCE_REGISTRY_KEY);
+        Registry<HazardType> types = Tools.getRegistryAccess(level).lookupOrThrow(CustomRegistries.HAZARD_TYPE_REGISTRY_KEY);
 
-        ResourceLocation typeId = types.getKey(type);
+        Identifier typeId = types.getKey(type);
 
         var visitor = new PlayerTickVisitor(player);
         double value = 0.0;
         // Always compute the current exposure value here. Any tick-based throttling is handled by callers.
         for (HazardSource source : sources) {
-            ResourceLocation sourceId = sources.getKey(source);
+            Identifier sourceId = sources.getKey(source);
             if (sourceId == null || !Config.isHazardSourceEnabled(sourceId)) {
                 continue;
             }
-            ResourceLocation hazardId = source.hazardType();
+            Identifier hazardId = source.hazardType();
             if (hazardId.equals(typeId)) {
                 Double v = source.association().accept(type, visitor.withSource(source));
                 if (v != null) {
@@ -76,18 +74,18 @@ public class HazardManager {
         return value;
     }
 
-    public static double getLastCachedValue(ResourceLocation typeId, Level level) {
+    public static double getLastCachedValue(Identifier typeId, Level level) {
         return lastCachedValue.getOrDefault(Pair.of(level.dimension(), typeId), 0.0);
     }
 
     public static List<ItemEmissionRule> getItemEmissionRules(RegistryAccess registryAccess) {
-        Registry<HazardSource> sources = registryAccess.registry(CustomRegistries.HAZARD_SOURCE_REGISTRY_KEY).orElse(null);
+        Registry<HazardSource> sources = registryAccess.lookup(CustomRegistries.HAZARD_SOURCE_REGISTRY_KEY).orElse(null);
         if (sources == null) {
             return List.of();
         }
         List<ItemEmissionRule> rules = new ArrayList<>();
         for (HazardSource source : sources) {
-            ResourceLocation sourceId = sources.getKey(source);
+            Identifier sourceId = sources.getKey(source);
             if (sourceId == null || !Config.isHazardSourceEnabled(sourceId)) {
                 continue;
             }
@@ -106,7 +104,7 @@ public class HazardManager {
         if (stack.isEmpty() || rules.isEmpty()) {
             return List.of();
         }
-        Map<ResourceLocation, Double> intensities = new LinkedHashMap<>();
+        Map<Identifier, Double> intensities = new LinkedHashMap<>();
         for (ItemEmissionRule rule : rules) {
             double intensity = rule.baseIntensity() * getMatchingStackMultiplier(stack, rule.stacks());
             if (intensity > 0.0) {
@@ -115,7 +113,7 @@ public class HazardManager {
         }
 
         return intensities.entrySet().stream()
-                .sorted(Map.Entry.comparingByKey(Comparator.comparing(ResourceLocation::toString)))
+                .sorted(Map.Entry.comparingByKey(Comparator.comparing(Identifier::toString)))
                 .map(entry -> new TooltipEmission(entry.getKey(), entry.getValue()))
                 .toList();
     }
@@ -140,14 +138,10 @@ public class HazardManager {
 
     private static boolean isChunkLoaded(Level level, BlockPos pos) {
         if (level instanceof ServerLevel serverLevel) {
-            ServerChunkCache chunkSource = serverLevel.getChunkSource();
-            int x = SectionPos.blockToSectionCoord(pos.getX());
-            int z = SectionPos.blockToSectionCoord(pos.getZ());
-
-            if (chunkSource.mainThread != Thread.currentThread()) return chunkSource.hasChunk(x, z);
-            return chunkSource.getChunkFutureMainThread(x, z, ChunkStatus.FULL, false).isDone();
+            return serverLevel.getChunkSource().getChunkNow(SectionPos.blockToSectionCoord(pos.getX()),
+                    SectionPos.blockToSectionCoord(pos.getZ())) != null;
         }
-        return level.isLoaded(pos);
+        return level.hasChunkAt(pos);
     }
 
     private static class PlayerTickVisitor implements HazardSource.Association.Visitor<Double> {
@@ -331,7 +325,7 @@ public class HazardManager {
             AbsorptionModel model = getAbsorptionModel(absorption);
             int x = Mth.floor(targetX);
             int z = Mth.floor(targetZ);
-            int startY = level.getMaxBuildHeight() - 1;
+            int startY = level.getMaxY();
             if (startY <= Mth.floor(targetHeadY)) {
                 return intensity;
             }
@@ -351,7 +345,7 @@ public class HazardManager {
         private double computeSkyIntensity(HazardType type, HazardSource.Transmission.Sky t, Level level, BlockPos playerPos) {
             boolean canSeeSky = level.canSeeSky(playerPos);
             double intensity = t.baseIntensity();
-            if (level.isNight()) {
+            if (level.isDarkOutside()) {
                 intensity *= t.nightMultiplier();
             }
             if (level.isThundering()) {
@@ -369,7 +363,7 @@ public class HazardManager {
         @Override
         public Double level(HazardType type, HazardSource.Association.Level a) {
             Level level = player.level();
-            ResourceLocation currentLevel = level.dimension().location();
+            Identifier currentLevel = level.dimension().identifier();
             if (!currentLevel.equals(a.level())) {
                 return 0.0;
             }
@@ -444,8 +438,8 @@ public class HazardManager {
 
         private Map<Entity, Double> getMatchingEntitySources(Level level, HazardSource.Association.EntityType association, AABB bounds) {
             Map<Entity, Double> entities = new HashMap<>();
-            for (ResourceLocation id : association.entityTypes()) {
-                var entityType = ForgeRegistries.ENTITY_TYPES.getValue(id);
+            for (Identifier id : association.entityTypes()) {
+                var entityType = BuiltInRegistries.ENTITY_TYPE.getValue(id);
                 if (entityType == null) {
                     continue;
                 }
@@ -462,7 +456,7 @@ public class HazardManager {
         @Override
         public Double locations(HazardType type, HazardSource.Association.Locations a) {
             Level level = player.level();
-            ResourceLocation currentLevel = level.dimension().location();
+            Identifier currentLevel = level.dimension().identifier();
             if (!currentLevel.equals(a.level())) {
                 return 0.0;
             }
@@ -582,14 +576,13 @@ public class HazardManager {
 
         private double getItemAssociationStackMultiplier(Player candidate, HazardSource.Association.Item association) {
             double multiplier = 0.0;
-            for (ItemStack stack : candidate.getInventory().items) {
+            for (ItemStack stack : candidate.getInventory().getNonEquipmentItems()) {
                 multiplier += getMatchingStackMultiplier(stack, association.stacks());
             }
-            for (ItemStack stack : candidate.getInventory().offhand) {
-                multiplier += getMatchingStackMultiplier(stack, association.stacks());
-            }
-            for (ItemStack stack : candidate.getInventory().armor) {
-                multiplier += getMatchingStackMultiplier(stack, association.stacks());
+            for (EquipmentSlot slot : EquipmentSlot.VALUES) {
+                if (slot == EquipmentSlot.OFFHAND || slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR) {
+                    multiplier += getMatchingStackMultiplier(candidate.getItemBySlot(slot), association.stacks());
+                }
             }
             return multiplier;
         }
@@ -695,7 +688,7 @@ public class HazardManager {
                 if (!BuiltInRegistries.BLOCK.containsKey(a.blockOrTag())) {
                     return 0.0;
                 }
-                block = BuiltInRegistries.BLOCK.get(a.blockOrTag());
+                block = BuiltInRegistries.BLOCK.getValue(a.blockOrTag());
             }
             Block finalBlock = block;
             TagKey<Block> finalTag = tag;
@@ -801,7 +794,7 @@ public class HazardManager {
                 if (!BuiltInRegistries.BLOCK.containsKey(entry.block())) {
                     continue;
                 }
-                Block block = BuiltInRegistries.BLOCK.get(entry.block());
+                Block block = BuiltInRegistries.BLOCK.getValue(entry.block());
                 blockAbsorptions.put(block, clampAbsorption(entry.absorption()));
             }
             for (HazardType.Blocking.Absorption.TagEntry entry : absorption.tags()) {

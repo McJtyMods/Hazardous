@@ -1,13 +1,13 @@
 package mcjty.hazardous.blocks;
 
 import mcjty.hazardous.setup.Config;
-import mcjty.hazardous.setup.Registration;
 import mcjty.lib.api.container.DefaultContainerProvider;
 import mcjty.lib.container.GenericContainer;
-import mcjty.lib.tileentity.Cap;
-import mcjty.lib.tileentity.CapType;
 import mcjty.lib.tileentity.GenericEnergyStorage;
 import mcjty.lib.tileentity.TickingTileEntity;
+import mcjty.lib.varia.Lazy;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,50 +16,62 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.Lazy;
-import net.minecraftforge.common.util.LazyOptional;
 
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
-
+import static mcjty.hazardous.setup.Registration.RADIATION_PURIFIER_CONTROLLER;
+import static mcjty.hazardous.setup.Registration.RADIATION_PURIFIER_CONTROLLER_BLOCK_ENTITY;
+import static mcjty.hazardous.setup.Registration.RADIATION_PURIFIER_MENU;
+import static mcjty.hazardous.setup.Registration.hazardImmunity;
 import static mcjty.lib.api.container.DefaultContainerProvider.empty;
+import static mcjty.lib.setup.Registration.ITEM_ENERGY;
 
 public class RadiationPurifierControllerBlockEntity extends TickingTileEntity {
 
-    @Cap(type = CapType.ENERGY)
     private final GenericEnergyStorage energyStorage = new GenericEnergyStorage(this, true,
             Config.RADIATION_PURIFIER_MAX_ENERGY.get(), Config.RADIATION_PURIFIER_MAX_ENERGY.get());
 
-    @Cap(type = CapType.CONTAINER)
     private final Lazy<MenuProvider> screenHandler = Lazy.of(() -> new DefaultContainerProvider<GenericContainer>("Radiation Purifier")
-            .containerSupplier(empty(Registration.RADIATION_PURIFIER_MENU, this))
+            .containerSupplier(empty(RADIATION_PURIFIER_MENU, this))
             .energyHandler(() -> energyStorage)
             .setupSync(this));
 
     public RadiationPurifierControllerBlockEntity(BlockPos pos, BlockState state) {
-        super(Registration.RADIATION_PURIFIER_CONTROLLER_BLOCK_ENTITY.get(), pos, state);
+        super(RADIATION_PURIFIER_CONTROLLER_BLOCK_ENTITY.get(), pos, state);
     }
 
-    @Nonnull
-    @Override
-    public <T> LazyOptional<T> getCapability(@Nonnull Capability<T> capability, @Nullable Direction side) {
-        if (capability == ForgeCapabilities.ENERGY) {
-            Direction outward = getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
-            // Unsided access is used for persistence, GUIs, and read-only integrations such as The One Probe.
-            // Physical neighbors still receive the capability only from the controller's outward face.
-            if (side != null && side != outward) {
-                return LazyOptional.empty();
-            }
-        }
-        return super.getCapability(capability, side);
+    public MenuProvider getScreenHandler() {
+        return screenHandler.get();
     }
 
     public GenericEnergyStorage getEnergyStorage() {
         return energyStorage;
+    }
+
+    @Override
+    protected void saveAdditional(ValueOutput tag) {
+        super.saveAdditional(tag);
+        tag.putLong("Energy", energyStorage.getEnergy());
+    }
+
+    @Override
+    protected void loadAdditional(ValueInput tag) {
+        super.loadAdditional(tag);
+        energyStorage.setEnergy(tag.getLongOr("Energy", 0L));
+    }
+
+    @Override
+    protected void applyImplicitComponents(DataComponentGetter input) {
+        super.applyImplicitComponents(input);
+        energyStorage.applyImplicitComponents(input.get(ITEM_ENERGY.get()));
+    }
+
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder builder) {
+        super.collectImplicitComponents(builder);
+        energyStorage.collectImplicitComponents(builder);
     }
 
     @Override
@@ -73,7 +85,7 @@ public class RadiationPurifierControllerBlockEntity extends TickingTileEntity {
         }
 
         BlockState state = level.getBlockState(worldPosition);
-        if (!state.is(Registration.RADIATION_PURIFIER_CONTROLLER.get())) {
+        if (!state.is(RADIATION_PURIFIER_CONTROLLER.get())) {
             return;
         }
 
@@ -110,7 +122,7 @@ public class RadiationPurifierControllerBlockEntity extends TickingTileEntity {
 
         for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class, searchBox,
                 player -> player.distanceToSqr(center) <= radiusSquared)) {
-            player.addEffect(new MobEffectInstance(Registration.HAZARD_IMMUNITY.get(), effectDuration,
+            player.addEffect(new MobEffectInstance(hazardImmunity(), effectDuration,
                     0, false, false, true));
         }
     }
