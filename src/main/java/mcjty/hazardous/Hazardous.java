@@ -1,5 +1,6 @@
 package mcjty.hazardous;
 
+import mcjty.hazardous.client.ClientItemEmissionData;
 import mcjty.hazardous.client.ItemEmissionTooltipHandler;
 import mcjty.hazardous.client.RadiationOverlayRenderer;
 import mcjty.hazardous.client.ClientFxManager;
@@ -8,6 +9,7 @@ import mcjty.hazardous.client.SoundController;
 import mcjty.hazardous.data.CustomRegistries;
 import mcjty.hazardous.datagen.DataGenerators;
 import mcjty.hazardous.setup.Config;
+import mcjty.hazardous.setup.Messages;
 import mcjty.hazardous.setup.ModSetup;
 import mcjty.hazardous.setup.Registration;
 import mcjty.lib.datagen.DataGen;
@@ -43,6 +45,7 @@ public class Hazardous {
         bus.addListener(this::onDataGen);
         IEventBus forgeBus = MinecraftForge.EVENT_BUS;
         forgeBus.addListener(CustomRegistries::onDatapackSync);
+        forgeBus.addListener(Messages::onDatapackSync);
         forgeBus.addListener(EventHandlers::registerCapabilities);
         forgeBus.addGenericListener(Entity.class, EventHandlers::onEntityConstructing);
         forgeBus.addListener(EventHandlers::onPlayerCloned);
@@ -63,6 +66,7 @@ public class Hazardous {
             forgeBus.addListener(SoundController::onPlaySound);
             forgeBus.addListener(SoundController::onRightClickItem);
             forgeBus.addListener(ItemEmissionTooltipHandler::onItemTooltip);
+            forgeBus.addListener(ClientItemEmissionData::onLogout);
         }
     }
 

@@ -3,11 +3,13 @@ package mcjty.hazardous.data;
 import it.unimi.dsi.fastutil.ints.Int2DoubleOpenHashMap;
 import mcjty.hazardous.compat.LostCityCompat;
 import mcjty.hazardous.data.objects.HazardSource;
+import mcjty.hazardous.data.objects.HazardSource.Association.Item.ItemStackPredicate;
 import mcjty.hazardous.data.objects.HazardType;
 import mcjty.hazardous.setup.Config;
 import mcjty.lib.varia.Tools;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -45,6 +47,9 @@ public class HazardManager {
     public record TooltipEmission(ResourceLocation hazardTypeId, double intensity) {
     }
 
+    public record ItemEmissionRule(ResourceLocation hazardTypeId, double baseIntensity, List<ItemStackPredicate> stacks) {
+    }
+
     public static double getHazardValue(HazardType type, Level level, Player player) {
         Registry<HazardSource> sources = Tools.getRegistryAccess(level).registryOrThrow(CustomRegistries.HAZARD_SOURCE_REGISTRY_KEY);
         Registry<HazardType> types = Tools.getRegistryAccess(level).registryOrThrow(CustomRegistries.HAZARD_TYPE_REGISTRY_KEY);
@@ -75,38 +80,38 @@ public class HazardManager {
         return lastCachedValue.getOrDefault(Pair.of(level.dimension(), typeId), 0.0);
     }
 
-    public static List<TooltipEmission> getItemEmissions(ItemStack stack, @Nullable Player player) {
-        if (player == null || stack.isEmpty()) {
-            return List.of();
-        }
-
-        Level level = player.level();
-        Registry<HazardSource> sources = Tools.getRegistryAccess(level).registry(CustomRegistries.HAZARD_SOURCE_REGISTRY_KEY).orElse(null);
+    public static List<ItemEmissionRule> getItemEmissionRules(RegistryAccess registryAccess) {
+        Registry<HazardSource> sources = registryAccess.registry(CustomRegistries.HAZARD_SOURCE_REGISTRY_KEY).orElse(null);
         if (sources == null) {
             return List.of();
         }
-        Map<ResourceLocation, Double> intensities = new LinkedHashMap<>();
+        List<ItemEmissionRule> rules = new ArrayList<>();
         for (HazardSource source : sources) {
             ResourceLocation sourceId = sources.getKey(source);
             if (sourceId == null || !Config.isHazardSourceEnabled(sourceId)) {
                 continue;
             }
-            if (!(source.association() instanceof HazardSource.Association.Item association)) {
+            if (!(source.association() instanceof HazardSource.Association.Item association) || association.stacks().isEmpty()) {
                 continue;
             }
-            if (association.stacks().isEmpty()) {
-                continue;
+            double baseIntensity = getBaseIntensity(source.transmission());
+            if (baseIntensity > 0.0) {
+                rules.add(new ItemEmissionRule(source.hazardType(), baseIntensity, association.stacks()));
             }
-            double stackMultiplier = getMatchingStackMultiplier(stack, association.stacks());
-            if (stackMultiplier <= 0.0) {
-                continue;
-            }
+        }
+        return rules;
+    }
 
-            double intensity = getBaseIntensity(source.transmission()) * stackMultiplier;
-            if (intensity <= 0.0) {
-                continue;
+    public static List<TooltipEmission> calculateItemEmissions(ItemStack stack, List<ItemEmissionRule> rules) {
+        if (stack.isEmpty() || rules.isEmpty()) {
+            return List.of();
+        }
+        Map<ResourceLocation, Double> intensities = new LinkedHashMap<>();
+        for (ItemEmissionRule rule : rules) {
+            double intensity = rule.baseIntensity() * getMatchingStackMultiplier(stack, rule.stacks());
+            if (intensity > 0.0) {
+                intensities.merge(rule.hazardTypeId(), intensity, Double::sum);
             }
-            intensities.merge(source.hazardType(), intensity, Double::sum);
         }
 
         return intensities.entrySet().stream()
@@ -769,15 +774,15 @@ public class HazardManager {
         }
     }
 
-    private static double getMatchingStackMultiplier(ItemStack stack, List<HazardSource.Association.Item.ItemStackPredicate> predicates) {
+    private static double getMatchingStackMultiplier(ItemStack stack, List<ItemStackPredicate> predicates) {
         double multiplier = 0.0;
-        for (HazardSource.Association.Item.ItemStackPredicate predicate : predicates) {
+        for (ItemStackPredicate predicate : predicates) {
             multiplier = Math.max(multiplier, getMatchingStackMultiplier(stack, predicate));
         }
         return multiplier;
     }
 
-    private static double getMatchingStackMultiplier(ItemStack stack, HazardSource.Association.Item.ItemStackPredicate predicate) {
+    private static double getMatchingStackMultiplier(ItemStack stack, ItemStackPredicate predicate) {
         if (!predicate.matches(stack)) {
             return 0.0;
         }

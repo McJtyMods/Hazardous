@@ -36,7 +36,6 @@
   "message.hazardous.dosimeter.hazard_type": "Displayed hazard type: ",
   "message.hazardous.dosimeter.header": "Dosimeter",
   "message.hazardous.emission.carried": "Emissions when carried:",
-  "message.hazardous.emission.checking": "Checking carried emissions...",
   "message.hazardous.filter.crafting": "Can also be combined with a damaged gas mask in a crafting grid",
   "message.hazardous.filter.desc": "Refills a worn gas mask",
   "message.hazardous.filter.header": "Gas Mask Filter",

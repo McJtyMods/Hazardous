@@ -73,8 +73,6 @@ public class DataGenerators {
                 Dob.builder()
                         .message("hazardous.datapack.hazardtype.resistance_attribute", "Resistance Attribute"),
                 Dob.builder()
-                        .message("message.hazardous.emission.checking", "Checking carried emissions..."),
-                Dob.builder()
                         .message("message.hazardous.emission.carried", "Emissions when carried:"),
                 Dob.builder()
                         .message("message.hazardous.protection.worn", "Hazard protection when worn:"),

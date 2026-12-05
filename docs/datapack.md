@@ -806,7 +806,7 @@ Behavior:
 ### 4.7 Tooltip Feedback
 
 Behavior:
-- Items that match enabled `item` hazard sources can show a carried-emissions tooltip.
+- Items that match enabled `item` hazard sources show a carried-emissions tooltip. The server syncs the active rules, and the tooltip uses the current stack's item, tags, count, and any NBT specified by those rules.
 - Tagged protective armor items can also show a tooltip describing what hazard type they protect against and how much protection they provide.
 
 ## 5) Config Options (Server + Client)

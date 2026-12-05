@@ -2,10 +2,12 @@ package mcjty.hazardous.setup;
 
 import mcjty.hazardous.Hazardous;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.config.ModConfigEvent;
+import net.minecraftforge.server.ServerLifecycleHooks;
 
 import java.util.HashSet;
 import java.util.List;
@@ -255,7 +257,14 @@ public class Config {
     }
 
     public static void onConfigReloading(ModConfigEvent.Reloading event) {
-        invalidateCaches(event.getConfig());
+        ModConfig config = event.getConfig();
+        invalidateCaches(config);
+        if (Hazardous.MODID.equals(config.getModId()) && config.getType() == ModConfig.Type.SERVER) {
+            MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+            if (server != null) {
+                server.execute(() -> Messages.syncItemEmissionRules(server.getPlayerList().getPlayers(), server.registryAccess()));
+            }
+        }
     }
 
     public static boolean isHazardTypeEnabled(ResourceLocation id) {

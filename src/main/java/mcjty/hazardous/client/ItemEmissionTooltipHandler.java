@@ -2,10 +2,8 @@ package mcjty.hazardous.client;
 
 import mcjty.hazardous.data.HazardManager;
 import mcjty.hazardous.items.TooltipNameHelper;
-import mcjty.hazardous.network.PacketRequestItemEmissions;
 import mcjty.hazardous.setup.Config;
 import mcjty.hazardous.setup.HazardousTags;
-import mcjty.hazardous.setup.Messages;
 import mcjty.hazardous.setup.Registration;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -28,16 +26,6 @@ public class ItemEmissionTooltipHandler {
         addProtectiveArmorTooltip(stack, event.getToolTip());
 
         List<HazardManager.TooltipEmission> emissions = ClientItemEmissionData.getEmissions(stack);
-        if (emissions == null) {
-            if (ClientItemEmissionData.markPending(stack)) {
-                Messages.sendToServer(new PacketRequestItemEmissions(stack));
-            }
-            if (ClientItemEmissionData.isPending(stack)) {
-                event.getToolTip().add(Component.translatable("message.hazardous.emission.checking")
-                        .withStyle(ChatFormatting.DARK_GRAY));
-            }
-            return;
-        }
         if (emissions.isEmpty()) {
             return;
         }
