@@ -1,6 +1,8 @@
 package mcjty.hazardous.datagen;
 
 import mcjty.hazardous.Hazardous;
+import mcjty.hazardous.blocks.RadiationPurifierBaseBlock;
+import mcjty.hazardous.blocks.RadiationPurifierControllerBlock;
 import mcjty.hazardous.data.DefaultEffectEntries;
 import mcjty.hazardous.data.DefaultHazardSources;
 import mcjty.hazardous.data.DefaultHazardTypes;
@@ -10,43 +12,53 @@ import mcjty.hazardous.data.objects.HazardType;
 import mcjty.hazardous.setup.Registration;
 import mcjty.lib.datagen.DataGen;
 import mcjty.lib.datagen.Dob;
-import net.minecraft.advancements.critereon.InventoryChangeTrigger;
+import mcjty.lib.datagen.model.ConfiguredModel;
+import mcjty.lib.datagen.model.ModelFile;
+import net.minecraft.advancements.triggers.InventoryChangeTrigger;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraftforge.client.model.generators.ConfiguredModel;
-import net.minecraftforge.client.model.generators.ModelFile;
 import org.apache.commons.lang3.tuple.Pair;
 
 import java.util.List;
 import java.util.stream.Collectors;
 
+import static mcjty.lib.setup.Registration.ITEM_ENERGY;
+
 public class DataGenerators {
 
-    private static final TagKey<Item> CURIO_TAG = TagKey.create(Registries.ITEM, new ResourceLocation("curios", "curio"));
-    private static final TagKey<Item> CURIOS_HEAD_TAG = TagKey.create(Registries.ITEM, new ResourceLocation("curios", "head"));
-    private static final TagKey<Item> CURIOS_FACESLOT_TAG = TagKey.create(Registries.ITEM, new ResourceLocation("curios", "faceslot"));
+    private static final TagKey<Item> TRINKETS_NECKLACE_TAG = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("trinkets", "chest/necklace"));
+    private static final TagKey<Item> TRINKETS_HEAD_TAG = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("trinkets", "head/hat"));
+    private static final TagKey<Item> TRINKETS_FACE_TAG = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("trinkets", "head/face"));
 
-    public static void datagen(DataGen dataGen) {
+    private static final TagKey<Block> BLOCKS_MOTION_NO_LEAVES = TagKey.create(Registries.BLOCK,
+            Identifier.withDefaultNamespace("blocks_motion_no_leaves"));
+
+    public static void datagen(DataGen dataGen, HolderLookup.Provider lookup) {
         dataGen.addCodecProvider("hazardtypes", Hazardous.MODID + "/hazardtypes", HazardType.CODEC);
         dataGen.addCodecProvider("hazardsources", Hazardous.MODID + "/hazardsources", HazardSource.CODEC);
         dataGen.addCodecProvider("effectentries", Hazardous.MODID + "/effectentries", EffectEntry.CODEC);
         dataGen.add(
                 Dob.builder()
+                        .holderLookup("hazardtypes", lookup)
                         .codecObjectSupplier("hazardtypes", () -> DefaultHazardTypes.DEFAULT_HAZARD_TYPES.entrySet().stream()
                                 .map(entry -> Pair.of(entry.getKey(), entry.getValue()))
                                 .collect(Collectors.toMap(Pair::getLeft, Pair::getRight))),
                 Dob.builder()
+                        .holderLookup("hazardsources", lookup)
                         .codecObjectSupplier("hazardsources", () -> DefaultHazardSources.DEFAULT_HAZARD_SOURCES.entrySet().stream()
                                 .map(entry -> Pair.of(entry.getKey(), entry.getValue()))
                                 .collect(Collectors.toMap(Pair::getLeft, Pair::getRight))),
                 Dob.builder()
+                        .holderLookup("effectentries", lookup)
                         .codecObjectSupplier("effectentries", () -> DefaultEffectEntries.DEFAULT_EFFECT_ENTRIES.entrySet().stream()
                                 .map(entry -> Pair.of(entry.getKey(), entry.getValue()))
                                 .collect(Collectors.toMap(Pair::getLeft, Pair::getRight))),
@@ -115,33 +127,39 @@ public class DataGenerators {
                 Dob.blockBuilder(Registration.RADIATION_PURIFIER_CONTROLLER)
                         .name("Radiation Purifier Controller")
                         .ironPickaxeTags()
+                        .blockTags(List.of(BLOCKS_MOTION_NO_LEAVES))
                         .parentedItem("block/radiation_purifier_controller")
-                        .standardLoot(Registration.RADIATION_PURIFIER_CONTROLLER_BLOCK_ENTITY)
+                        .standardLoot(ITEM_ENERGY.get())
                         .blockState(provider -> {
                             ModelFile placeholder = provider.models().cubeAll("radiation_purifier_controller",
                                     provider.modLoc("block/radiation_purifier_controller"));
                             ModelFile inactive = provider.models().getExistingFile(provider.modLoc("block/radiation_purifier_static"));
                             ModelFile active = provider.models().getExistingFile(provider.modLoc("block/radiation_purifier_active"));
                             provider.getVariantBuilder(Registration.RADIATION_PURIFIER_CONTROLLER.get()).forAllStates(state -> {
-                                ModelFile model = !state.getValue(mcjty.hazardous.blocks.RadiationPurifierControllerBlock.FORMED)
+                                ModelFile model = !state.getValue(RadiationPurifierControllerBlock.FORMED)
                                         ? placeholder
-                                        : state.getValue(mcjty.hazardous.blocks.RadiationPurifierControllerBlock.ACTIVE) ? active : inactive;
+                                        : state.getValue(RadiationPurifierControllerBlock.ACTIVE) ? active : inactive;
                                 return ConfiguredModel.builder()
                                         .modelFile(model)
                                         .rotationY(purifierRotation(state.getValue(BlockStateProperties.HORIZONTAL_FACING)))
                                         .build();
                             });
                         })
-                        .shaped(builder -> builder
+                        .recipeConsumer(() -> output -> ShapedRecipeBuilder.shaped(DataGen.recipeItems(), RecipeCategory.MISC, Registration.RADIATION_PURIFIER_CONTROLLER.get())
+                                        .define('O', Items.OBSIDIAN)
                                         .define('N', Items.NETHERITE_INGOT)
                                         .define('X', Items.DIAMOND_BLOCK)
                                         .define('S', Items.NETHER_STAR)
                                         .define('C', Items.COMPARATOR)
-                                        .unlockedBy("has_nether_star", InventoryChangeTrigger.TriggerInstance.hasItems(Items.NETHER_STAR)),
-                                "NXN", "CSC", "OXO"),
+                                        .unlockedBy("has_nether_star", InventoryChangeTrigger.TriggerInstance.hasItems(Items.NETHER_STAR))
+                                .pattern("NXN")
+                                .pattern("CSC")
+                                .pattern("OXO")
+                                .save(output)),
                 Dob.blockBuilder(Registration.RADIATION_PURIFIER_BASE)
                         .name("Radiation Purifier Base")
                         .ironPickaxeTags()
+                        .blockTags(List.of(BLOCKS_MOTION_NO_LEAVES))
                         .parentedItem("block/radiation_purifier_base")
                         .simpleLoot()
                         .blockState(provider -> {
@@ -151,52 +169,56 @@ public class DataGenerators {
                                     .texture("particle", provider.modLoc("block/radiation_purifier_base"));
                             provider.getVariantBuilder(Registration.RADIATION_PURIFIER_BASE.get()).forAllStates(state ->
                                     ConfiguredModel.builder()
-                                            .modelFile(state.getValue(mcjty.hazardous.blocks.RadiationPurifierBaseBlock.FORMED) ? empty : placeholder)
+                                            .modelFile(state.getValue(RadiationPurifierBaseBlock.FORMED) ? empty : placeholder)
                                             .rotationY(purifierRotation(state.getValue(BlockStateProperties.HORIZONTAL_FACING)))
                                             .build());
                         })
-                        .shaped(builder -> builder
+                        .recipeConsumer(() -> output -> ShapedRecipeBuilder.shaped(DataGen.recipeItems(), RecipeCategory.MISC, Registration.RADIATION_PURIFIER_BASE.get())
+                                        .define('O', Items.OBSIDIAN)
                                         .define('N', Items.NETHERITE_INGOT)
                                         .define('X', Items.DIAMOND_BLOCK)
                                         .define('M', Items.IRON_BLOCK)
-                                        .unlockedBy("has_netherite", InventoryChangeTrigger.TriggerInstance.hasItems(Items.NETHERITE_INGOT)),
-                                "ONO", "XMX", "OOO"),
+                                        .unlockedBy("has_netherite", InventoryChangeTrigger.TriggerInstance.hasItems(Items.NETHERITE_INGOT))
+                                .pattern("ONO")
+                                .pattern("XMX")
+                                .pattern("OOO")
+                                .save(output)),
                 Dob.itemBuilder(Registration.GEIGER_COUNTER)
                         .name("Geiger Counter")
                         .generatedItem("item/geigercounter")
                         .keyedMessage("header", "Geiger Counter")
                         .keyedMessage("desc", "Shows ambient hazard intensity")
                         .keyedMessage("hazard_type", "Displayed hazard type: ")
-                        .recipeConsumer(() -> consumer -> ShapedRecipeBuilder.shaped(RecipeCategory.MISC, Registration.GEIGER_COUNTER.get())
+                        .recipeConsumer(() -> output -> ShapedRecipeBuilder.shaped(DataGen.recipeItems(), RecipeCategory.MISC, Registration.GEIGER_COUNTER.get())
                                 .define('q', Items.QUARTZ)
                                 .define('t', Items.REDSTONE_TORCH)
                                 .define('d', Items.DIAMOND)
                                 .define('c', Items.COMPARATOR)
                                 .define('i', Items.IRON_INGOT)
+                                .unlockedBy("has_comparator", InventoryChangeTrigger.TriggerInstance.hasItems(Items.COMPARATOR))
                                 .pattern("qtq")
                                 .pattern("dcd")
                                 .pattern("qiq")
-                                .unlockedBy("has_comparator", InventoryChangeTrigger.TriggerInstance.hasItems(Items.COMPARATOR))
-                                .save(consumer))
-                        .itemTags(List.of(CURIO_TAG)),
+                                .save(output))
+                        .itemTags(List.of(TRINKETS_NECKLACE_TAG)),
                 Dob.itemBuilder(Registration.DOSIMETER)
                         .name("Dosimeter")
                         .generatedItem("item/dosimeter")
                         .keyedMessage("header", "Dosimeter")
                         .keyedMessage("desc", "Shows your accumulated hazard dose")
                         .keyedMessage("hazard_type", "Displayed hazard type: ")
-                        .recipeConsumer(() -> consumer -> ShapedRecipeBuilder.shaped(RecipeCategory.MISC, Registration.DOSIMETER.get())
+                        .recipeConsumer(() -> output -> ShapedRecipeBuilder.shaped(DataGen.recipeItems(), RecipeCategory.MISC, Registration.DOSIMETER.get())
                                 .define('q', Items.QUARTZ)
                                 .define('t', Items.REDSTONE_TORCH)
                                 .define('i', Items.IRON_INGOT)
                                 .define('c', Items.CLOCK)
                                 .define('g', Items.GOLD_INGOT)
+                                .unlockedBy("has_clock", InventoryChangeTrigger.TriggerInstance.hasItems(Items.CLOCK))
                                 .pattern("qtq")
                                 .pattern("ici")
                                 .pattern("qgq")
-                                .unlockedBy("has_clock", InventoryChangeTrigger.TriggerInstance.hasItems(Items.CLOCK))
-                                .save(consumer))
-                        .itemTags(List.of(CURIO_TAG)),
+                                .save(output))
+                        .itemTags(List.of(TRINKETS_NECKLACE_TAG)),
                 Dob.itemBuilder(Registration.FILTER)
                         .name("Filter")
                         .generatedItem("item/filter")
@@ -205,15 +227,15 @@ public class DataGenerators {
                         .keyedMessage("restore", "Durability restored: ")
                         .keyedMessage("rightclick", "Right-click while wearing a gas mask to refill it")
                         .keyedMessage("crafting", "Can also be combined with a damaged gas mask in a crafting grid")
-                        .recipeConsumer(() -> consumer -> ShapedRecipeBuilder.shaped(RecipeCategory.MISC, Registration.FILTER.get())
+                        .recipeConsumer(() -> output -> ShapedRecipeBuilder.shaped(DataGen.recipeItems(), RecipeCategory.MISC, Registration.FILTER.get())
                                 .define('g', Items.GRAVEL)
                                 .define('c', Items.CHARCOAL)
                                 .define('s', Items.SAND)
+                                .unlockedBy("has_charcoal", InventoryChangeTrigger.TriggerInstance.hasItems(Items.CHARCOAL))
                                 .pattern("gcg")
                                 .pattern("csc")
                                 .pattern("gcg")
-                                .unlockedBy("has_charcoal", InventoryChangeTrigger.TriggerInstance.hasItems(Items.CHARCOAL))
-                                .save(consumer)),
+                                .save(output)),
                 Dob.itemBuilder(Registration.GASMASK)
                         .name("Gas Mask")
                         .generatedItem("item/gasmask")
@@ -222,16 +244,16 @@ public class DataGenerators {
                         .keyedMessage("source", "Protected source: ")
                         .keyedMessage("protection", "Protection level: ")
                         .keyedMessage("durability", "At zero durability it stays equipped but provides no protection")
-                        .recipeConsumer(() -> consumer -> ShapedRecipeBuilder.shaped(RecipeCategory.MISC, Registration.GASMASK.get())
+                        .recipeConsumer(() -> output -> ShapedRecipeBuilder.shaped(DataGen.recipeItems(), RecipeCategory.MISC, Registration.GASMASK.get())
                                 .define('i', Items.IRON_INGOT)
                                 .define('g', Items.GLASS)
                                 .define('f', Registration.FILTER.get())
+                                .unlockedBy("has_filter", InventoryChangeTrigger.TriggerInstance.hasItems(Registration.FILTER.get()))
                                 .pattern("iii")
                                 .pattern("gfg")
                                 .pattern("iii")
-                                .unlockedBy("has_filter", InventoryChangeTrigger.TriggerInstance.hasItems(Registration.FILTER.get()))
-                                .save(consumer))
-                        .itemTags(List.of(CURIO_TAG, CURIOS_HEAD_TAG, CURIOS_FACESLOT_TAG)),
+                                .save(output))
+                        .itemTags(List.of(TRINKETS_HEAD_TAG, TRINKETS_FACE_TAG)),
                 Dob.itemBuilder(Registration.PILLS)
                         .name("Pills")
                         .generatedItem("item/pills")
@@ -241,14 +263,14 @@ public class DataGenerators {
                         .keyedMessage("heal", "Dose restored per use: ")
                         .keyedMessage("cured", "Dose cured: %s")
                         .keyedMessage("usage", "Right-click to consume and reduce matching dose")
-                        .recipeConsumer(() -> consumer -> ShapedRecipeBuilder.shaped(RecipeCategory.MISC, Registration.PILLS.get())
+                        .recipeConsumer(() -> output -> ShapedRecipeBuilder.shaped(DataGen.recipeItems(), RecipeCategory.MISC, Registration.PILLS.get())
                                 .define('c', Items.CHARCOAL)
                                 .define('g', Items.GOLDEN_APPLE)
+                                .unlockedBy("has_golden_apple", InventoryChangeTrigger.TriggerInstance.hasItems(Items.GOLDEN_APPLE))
                                 .pattern("ccc")
                                 .pattern("cgc")
                                 .pattern("ccc")
-                                .unlockedBy("has_golden_apple", InventoryChangeTrigger.TriggerInstance.hasItems(Items.GOLDEN_APPLE))
-                                .save(consumer)),
+                                .save(output)),
                 Dob.itemBuilder(Registration.RESISTANCE_PILLS)
                         .name("Resistance Pills")
                         .generatedItem("item/resistance_pills")
@@ -260,15 +282,15 @@ public class DataGenerators {
                         .keyedMessage("max_stacks", "Active stack limit reached")
                         .keyedMessage("hud_title", "Resistance Active")
                         .keyedMessage("usage", "Eat to temporarily raise resistance")
-                        .recipeConsumer(() -> consumer -> ShapedRecipeBuilder.shaped(RecipeCategory.MISC, Registration.RESISTANCE_PILLS.get())
+                        .recipeConsumer(() -> output -> ShapedRecipeBuilder.shaped(DataGen.recipeItems(), RecipeCategory.MISC, Registration.RESISTANCE_PILLS.get())
                                 .define('p', Registration.PILLS.get())
                                 .define('q', Items.QUARTZ)
                                 .define('g', Items.GOLD_INGOT)
+                                .unlockedBy("has_pills", InventoryChangeTrigger.TriggerInstance.hasItems(Registration.PILLS.get()))
                                 .pattern(" q ")
                                 .pattern("gpg")
                                 .pattern(" g ")
-                                .unlockedBy("has_pills", InventoryChangeTrigger.TriggerInstance.hasItems(Registration.PILLS.get()))
-                                .save(consumer))
+                                .save(output))
         );
     }
 

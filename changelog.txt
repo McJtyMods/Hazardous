@@ -1,3 +1,6 @@
+26.3-5.0.0-fabric:
+- Port Hazardous to Minecraft 26.3 on Fabric.
+
 1.20-1.0.4:
 - Fixed tooltips flickering while items charge or their data changes.
 

@@ -9,7 +9,7 @@ For modpack developers, the main value is flexibility:
 - player-facing tools like the gas mask, Geiger counter, dosimeter, pills, and anti-rad pills can be retargeted through config
 
 Optional integrations:
-- Curios: gas masks work in the `head` and `faceslot` Curios slots, and the Geiger counter and dosimeter can also be equipped as Curios
+- With Trinkets Updated, gas masks fit the hat and face slots. Geiger counters and dosimeters fit the necklace slot.
 - Lost Cities: hazard sources can target cities, city styles, buildings, and multibuildings
 
 Included gameplay items:
@@ -268,7 +268,7 @@ Association variants:
 - stack predicate fields:
   - exactly one of `item` or `tag`
   - `count` (optional int, default `1`): minimum stack size
-  - `nbt` (optional string): SNBT that must match the stack NBT
+  - `nbt` (optional string): SNBT that must match the stack's `minecraft:custom_data` component
 
 Validation note:
 - Reload validates association and transmission compatibility.
@@ -697,7 +697,7 @@ This section documents item behavior and practical use. Crafting recipes are int
 ### 4.1 Gas Mask (`hazardous:gasmask`)
 
 Behavior:
-- Must be worn in the armor helmet slot or in the Curios `head` or `faceslot` slots.
+- Must be worn in the armor helmet slot or in the Trinkets hat or face slots.
 - Only protects one configured hazard type id (`gasmaskProtectedType`).
 - Protection amount is `gasmaskProtectionLevel` (0.0 to 1.0).
 - Each protection application attempts to consume 1 durability; Unbreaking can prevent the wear.
@@ -766,7 +766,7 @@ Typical usage:
 Behavior:
 - Shows HUD dial when:
 1. Held in selected hotbar slot, or
-2. Equipped in Curios (if Curios is installed)
+2. Equipped in the Trinkets necklace slot
 - Reads a configured hazard type id from client radiation data: `geigerDisplayHazardType`.
 - When the server applies gas mask protection to that hazard type, the displayed client value reflects the reduced exposure after protection.
 - Dial full scale is `geigerMaxRadiation`.
@@ -789,7 +789,7 @@ Important:
 Behavior:
 - Shows HUD when:
 1. Held in selected hotbar slot, or
-2. Equipped in Curios (if Curios is installed)
+2. Equipped in the Trinkets necklace slot
 - Uses synchronized player dose data (accumulated dose per enabled hazard type).
 - Displayed value selection:
 1. If `dosimeterDisplayResource` is set, shows that one hazard type dose.
@@ -859,7 +859,7 @@ Client config (`hazardous-client.toml`):
 - `resistancePillsHudScale` (double `0.1..10.0`, default `1.0`)
 - `resistancePillsHudOffsetX` (int `-5000..5000`, default `8`)
 - `resistancePillsHudOffsetY` (int `-5000..5000`, default `8`)
-- `curiosHeadOverrideHelmetRender` (boolean, default `true`; when Curios is installed, a visible head or faceslot curio with its own renderer can hide the normal helmet armor render)
+- `curiosHeadOverrideHelmetRender` (boolean, default `true`; when Trinkets Updated is installed, a visible hat or face trinket with its own renderer can hide the normal helmet armor render)
 
 Example:
 

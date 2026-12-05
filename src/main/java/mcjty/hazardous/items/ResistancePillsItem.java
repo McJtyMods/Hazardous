@@ -6,24 +6,27 @@ import mcjty.hazardous.setup.Registration;
 import mcjty.hazardous.setup.TimedAttributeEffects;
 import mcjty.lib.builder.TooltipBuilder;
 import mcjty.lib.items.BaseItem;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
-import net.minecraft.sounds.SoundSource;
-import net.minecraftforge.registries.ForgeRegistries;
-import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 public class ResistancePillsItem extends BaseItem {
 
@@ -37,41 +40,41 @@ public class ResistancePillsItem extends BaseItem {
                     TooltipBuilder.general("usage")
             );
 
-    public ResistancePillsItem() {
-        super(new Properties());
+    public ResistancePillsItem(Properties properties) {
+        super(properties);
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (level.isClientSide()) {
-            return InteractionResultHolder.sidedSuccess(stack, true);
+            return InteractionResult.SUCCESS;
         }
 
-        Optional<ResourceLocation> attributeId = Config.getResistancePillsAttribute();
+        Optional<Identifier> attributeId = Config.getResistancePillsAttribute();
         double amount = Mth.clamp(Config.RESISTANCE_PILLS_AMOUNT.get(), 0.0, 1.0);
         int durationTicks = Math.max(Config.RESISTANCE_PILLS_DURATION_TICKS.get(), 0);
         int maxStacks = Math.max(Config.RESISTANCE_PILLS_MAX_STACKS.get(), 0);
         if (attributeId.isEmpty() || amount <= 0.0 || durationTicks <= 0) {
-            return InteractionResultHolder.pass(stack);
+            return InteractionResult.PASS;
         }
 
-        ResourceLocation resolvedAttributeId = attributeId.get();
-        Attribute attribute = ForgeRegistries.ATTRIBUTES.getValue(resolvedAttributeId);
+        Identifier resolvedAttributeId = attributeId.get();
+        Holder<Attribute> attribute = BuiltInRegistries.ATTRIBUTE.get(resolvedAttributeId).orElse(null);
         if (attribute == null) {
-            return InteractionResultHolder.pass(stack);
+            return InteractionResult.PASS;
         }
 
         AttributeInstance instance = player.getAttribute(attribute);
         if (instance == null) {
-            return InteractionResultHolder.pass(stack);
+            return InteractionResult.PASS;
         }
 
         long gameTime = level.getGameTime();
         boolean applied = PlayerHazardDataDispatcher.getPlayerHazardData(player).map(store -> {
             if (!store.addResistancePillEffect(resolvedAttributeId, amount, gameTime + durationTicks, maxStacks, gameTime)) {
                 if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
-                    serverPlayer.displayClientMessage(Component.translatable("message.hazardous.resistance_pills.max_stacks"), true);
+                    serverPlayer.sendOverlayMessage(Component.translatable("message.hazardous.resistance_pills.max_stacks"));
                 }
                 return false;
             }
@@ -84,17 +87,19 @@ public class ResistancePillsItem extends BaseItem {
         }).orElse(false);
 
         if (!applied) {
-            return InteractionResultHolder.pass(stack);
+            return InteractionResult.PASS;
         }
 
-        return InteractionResultHolder.sidedSuccess(stack, false);
+        return InteractionResult.SUCCESS_SERVER;
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<net.minecraft.network.chat.Component> tooltip, TooltipFlag flag) {
-        ResourceLocation id = ForgeRegistries.ITEMS.getKey(this);
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag) {
+        Identifier id = BuiltInRegistries.ITEM.getKey(this);
         if (id != null && TOOLTIP.isActive()) {
-            TOOLTIP.makeTooltip(id, stack, tooltip, flag);
+            List<Component> lines = new ArrayList<>();
+            TOOLTIP.makeTooltip(id, stack, lines, flag);
+            lines.forEach(tooltip);
         }
     }
 

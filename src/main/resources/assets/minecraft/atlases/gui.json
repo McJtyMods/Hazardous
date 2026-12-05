@@ -1,0 +1,9 @@
+{
+  "sources": [
+    {
+      "type": "single",
+      "resource": "hazardous:item/gasmask",
+      "sprite": "hazardous:mob_effect/hazard_immunity"
+    }
+  ]
+}

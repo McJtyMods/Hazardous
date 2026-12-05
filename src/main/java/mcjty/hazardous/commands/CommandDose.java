@@ -14,7 +14,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
@@ -24,7 +24,7 @@ public class CommandDose implements Command<CommandSourceStack> {
 
     public static ArgumentBuilder<CommandSourceStack, ?> register(CommandDispatcher<CommandSourceStack> dispatcher) {
         return Commands.literal("dose")
-                .requires(cs -> cs.hasPermission(0))
+                .requires(Commands.hasPermission(Commands.LEVEL_ALL))
                 .executes(CMD);
     }
 
@@ -33,7 +33,7 @@ public class CommandDose implements Command<CommandSourceStack> {
         CommandSourceStack source = context.getSource();
         Player player = source.getPlayerOrException();
         Level level = player.level();
-        Registry<HazardType> types = Tools.getRegistryAccess(level).registryOrThrow(CustomRegistries.HAZARD_TYPE_REGISTRY_KEY);
+        Registry<HazardType> types = Tools.getRegistryAccess(level).lookupOrThrow(CustomRegistries.HAZARD_TYPE_REGISTRY_KEY);
 
         source.sendSuccess(() -> Component.translatable("command.hazardous.dose.accumulate"), false);
 
@@ -41,7 +41,7 @@ public class CommandDose implements Command<CommandSourceStack> {
         if (opt.isPresent()) {
             opt.ifPresent(store -> {
                 for (HazardType type : types) {
-                    ResourceLocation id = types.getKey(type);
+                    Identifier id = types.getKey(type);
                     if (id != null && Config.isHazardTypeEnabled(id)) {
                         double value = store.getDose(id);
                         source.sendSuccess(() -> Component.literal("- " + id + ": " + String.format("%.4f", value)), false);
