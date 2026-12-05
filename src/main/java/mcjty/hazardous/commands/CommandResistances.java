@@ -11,9 +11,10 @@ import mcjty.hazardous.setup.HazardAttributes;
 import mcjty.lib.varia.Tools;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.player.Player;
@@ -25,7 +26,7 @@ public class CommandResistances implements Command<CommandSourceStack> {
 
     public static ArgumentBuilder<CommandSourceStack, ?> register(CommandDispatcher<CommandSourceStack> dispatcher) {
         return Commands.literal("resistances")
-                .requires(cs -> cs.hasPermission(0))
+                .requires(Commands.hasPermission(Commands.LEVEL_ALL))
                 .executes(CMD);
     }
 
@@ -34,22 +35,22 @@ public class CommandResistances implements Command<CommandSourceStack> {
         CommandSourceStack source = context.getSource();
         Player player = source.getPlayerOrException();
         Level level = player.level();
-        Registry<HazardType> types = Tools.getRegistryAccess(level).registryOrThrow(CustomRegistries.HAZARD_TYPE_REGISTRY_KEY);
+        Registry<HazardType> types = Tools.getRegistryAccess(level).lookupOrThrow(CustomRegistries.HAZARD_TYPE_REGISTRY_KEY);
 
         source.sendSuccess(() -> Component.translatable("command.hazardous.resistances.attributes"), false);
 
         for (HazardType type : types) {
-            ResourceLocation hazardTypeId = types.getKey(type);
+            Identifier hazardTypeId = types.getKey(type);
             if (hazardTypeId == null) {
                 continue;
             }
 
-            ResourceLocation attributeId = HazardAttributes.resolveResistanceAttributeId(hazardTypeId, type);
+            Identifier attributeId = HazardAttributes.resolveResistanceAttributeId(hazardTypeId, type);
             if (attributeId == null) {
                 continue;
             }
 
-            Attribute attribute = HazardAttributes.resolveResistanceAttribute(hazardTypeId, type);
+            Holder<Attribute> attribute = HazardAttributes.resolveResistanceAttribute(hazardTypeId, type);
             if (attribute == null) {
                 source.sendSuccess(() -> Component.literal("- " + hazardTypeId + " -> " + attributeId + ": missing"), false);
                 continue;

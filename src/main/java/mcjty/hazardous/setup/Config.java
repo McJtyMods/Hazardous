@@ -1,13 +1,13 @@
 package mcjty.hazardous.setup;
 
 import mcjty.hazardous.Hazardous;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
-import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.fml.ModLoadingContext;
-import net.minecraftforge.fml.config.ModConfig;
-import net.minecraftforge.fml.event.config.ModConfigEvent;
-import net.minecraftforge.server.ServerLifecycleHooks;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.config.ModConfigEvent;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.util.HashSet;
 import java.util.List;
@@ -20,67 +20,67 @@ public class Config {
     private static final String CATEGORY_GENERAL = "general";
     private static final String CATEGORY_CLIENT = "client";
 
-    public static ForgeConfigSpec.ConfigValue<List<? extends String>> ENABLED_HAZARD_TYPES;
-    public static ForgeConfigSpec.ConfigValue<List<? extends String>> ENABLED_HAZARD_SOURCES;
-    public static ForgeConfigSpec.IntValue PLAYER_TICK_WORK_INTERVAL;
-    public static ForgeConfigSpec.IntValue RESPAWN_HAZARD_IMMUNITY_TICKS;
-    public static ForgeConfigSpec.IntValue RADIATION_PURIFIER_MAX_ENERGY;
-    public static ForgeConfigSpec.IntValue RADIATION_PURIFIER_ENERGY_PER_TICK;
-    public static ForgeConfigSpec.IntValue RADIATION_PURIFIER_RADIUS;
-    public static ForgeConfigSpec.IntValue RADIATION_PURIFIER_PLAYER_SCAN_INTERVAL;
-    public static ForgeConfigSpec.ConfigValue<String> GASMASK_PROTECTED_TYPE;
-    public static ForgeConfigSpec.DoubleValue GASMASK_PROTECTION_LEVEL;
-    public static ForgeConfigSpec.IntValue GASMASK_FILTER_RESTORE;
-    public static ForgeConfigSpec.ConfigValue<String> PILLS_ATTRIBUTE;
-    public static ForgeConfigSpec.DoubleValue PILLS_DOSE_HEAL;
-    public static ForgeConfigSpec.ConfigValue<String> RESISTANCE_PILLS_ATTRIBUTE;
-    public static ForgeConfigSpec.DoubleValue RESISTANCE_PILLS_AMOUNT;
-    public static ForgeConfigSpec.IntValue RESISTANCE_PILLS_DURATION_TICKS;
-    public static ForgeConfigSpec.IntValue RESISTANCE_PILLS_MAX_STACKS;
-    public static ForgeConfigSpec.ConfigValue<String> GEIGER_DISPLAY_HAZARD_TYPE;
-    public static ForgeConfigSpec.DoubleValue GEIGER_MAX_RADIATION;
-    public static ForgeConfigSpec.DoubleValue GEIGER_MEDIUM_THRESSHOLD;
-    public static ForgeConfigSpec.DoubleValue GEIGER_HIGH_TRESSHOLD;
-    public static ForgeConfigSpec.DoubleValue GEIGER_SOUND_MEDIUM_MIN_RADIATION;
-    public static ForgeConfigSpec.DoubleValue GEIGER_SOUND_HIGH_MIN_RADIATION;
-    public static ForgeConfigSpec.DoubleValue GEIGER_SOUND_VOLUME;
-    public static ForgeConfigSpec.DoubleValue GEIGER_NEEDLE_JITTER_ANGLE;
-    public static ForgeConfigSpec.DoubleValue GEIGER_NEEDLE_JITTER_SPEED;
-    public static ForgeConfigSpec.ConfigValue<String> GEIGER_HUD_ANCHOR;
-    public static ForgeConfigSpec.DoubleValue GEIGER_HUD_SCALE;
-    public static ForgeConfigSpec.IntValue GEIGER_HUD_OFFSET_X;
-    public static ForgeConfigSpec.IntValue GEIGER_HUD_OFFSET_Y;
-    public static ForgeConfigSpec.ConfigValue<String> DOSIMETER_DISPLAY_RESOURCE;
-    public static ForgeConfigSpec.DoubleValue DOSIMETER_MAX_DOSE;
-    public static ForgeConfigSpec.DoubleValue DOSIMETER_MEDIUM_DOSE;
-    public static ForgeConfigSpec.DoubleValue DOSIMETER_HIGH_DOSE;
-    public static ForgeConfigSpec.DoubleValue DOSIMETER_ICON_SHAKE_MEDIUM_DISTANCE;
-    public static ForgeConfigSpec.DoubleValue DOSIMETER_ICON_SHAKE_MAX_DISTANCE;
-    public static ForgeConfigSpec.DoubleValue DOSIMETER_ICON_SHAKE_SPEED;
-    public static ForgeConfigSpec.DoubleValue MASTER_SOUND_VOLUME;
-    public static ForgeConfigSpec.DoubleValue GASMASK_BREATHING_VOLUME;
-    public static ForgeConfigSpec.DoubleValue GASMASK_CHOKING_REMAINING_DURABILITY;
-    public static ForgeConfigSpec.DoubleValue FILTER_REPLENISH_VOLUME;
-    public static ForgeConfigSpec.ConfigValue<String> DOSIMETER_HUD_ANCHOR;
-    public static ForgeConfigSpec.DoubleValue DOSIMETER_HUD_SCALE;
-    public static ForgeConfigSpec.IntValue DOSIMETER_HUD_OFFSET_X;
-    public static ForgeConfigSpec.IntValue DOSIMETER_HUD_OFFSET_Y;
-    public static ForgeConfigSpec.BooleanValue RESISTANCE_PILLS_HUD_ENABLED;
-    public static ForgeConfigSpec.ConfigValue<String> RESISTANCE_PILLS_HUD_ANCHOR;
-    public static ForgeConfigSpec.DoubleValue RESISTANCE_PILLS_HUD_SCALE;
-    public static ForgeConfigSpec.IntValue RESISTANCE_PILLS_HUD_OFFSET_X;
-    public static ForgeConfigSpec.IntValue RESISTANCE_PILLS_HUD_OFFSET_Y;
-    public static ForgeConfigSpec.BooleanValue CURIOS_HEAD_OVERRIDE_HELMET_RENDER;
-    public static ForgeConfigSpec.BooleanValue HIDE_HAZARD_IMMUNITY_EFFECT;
+    public static ModConfigSpec.ConfigValue<List<? extends String>> ENABLED_HAZARD_TYPES;
+    public static ModConfigSpec.ConfigValue<List<? extends String>> ENABLED_HAZARD_SOURCES;
+    public static ModConfigSpec.IntValue PLAYER_TICK_WORK_INTERVAL;
+    public static ModConfigSpec.IntValue RESPAWN_HAZARD_IMMUNITY_TICKS;
+    public static ModConfigSpec.IntValue RADIATION_PURIFIER_MAX_ENERGY;
+    public static ModConfigSpec.IntValue RADIATION_PURIFIER_ENERGY_PER_TICK;
+    public static ModConfigSpec.IntValue RADIATION_PURIFIER_RADIUS;
+    public static ModConfigSpec.IntValue RADIATION_PURIFIER_PLAYER_SCAN_INTERVAL;
+    public static ModConfigSpec.ConfigValue<String> GASMASK_PROTECTED_TYPE;
+    public static ModConfigSpec.DoubleValue GASMASK_PROTECTION_LEVEL;
+    public static ModConfigSpec.IntValue GASMASK_FILTER_RESTORE;
+    public static ModConfigSpec.ConfigValue<String> PILLS_ATTRIBUTE;
+    public static ModConfigSpec.DoubleValue PILLS_DOSE_HEAL;
+    public static ModConfigSpec.ConfigValue<String> RESISTANCE_PILLS_ATTRIBUTE;
+    public static ModConfigSpec.DoubleValue RESISTANCE_PILLS_AMOUNT;
+    public static ModConfigSpec.IntValue RESISTANCE_PILLS_DURATION_TICKS;
+    public static ModConfigSpec.IntValue RESISTANCE_PILLS_MAX_STACKS;
+    public static ModConfigSpec.ConfigValue<String> GEIGER_DISPLAY_HAZARD_TYPE;
+    public static ModConfigSpec.DoubleValue GEIGER_MAX_RADIATION;
+    public static ModConfigSpec.DoubleValue GEIGER_MEDIUM_THRESSHOLD;
+    public static ModConfigSpec.DoubleValue GEIGER_HIGH_TRESSHOLD;
+    public static ModConfigSpec.DoubleValue GEIGER_SOUND_MEDIUM_MIN_RADIATION;
+    public static ModConfigSpec.DoubleValue GEIGER_SOUND_HIGH_MIN_RADIATION;
+    public static ModConfigSpec.DoubleValue GEIGER_SOUND_VOLUME;
+    public static ModConfigSpec.DoubleValue GEIGER_NEEDLE_JITTER_ANGLE;
+    public static ModConfigSpec.DoubleValue GEIGER_NEEDLE_JITTER_SPEED;
+    public static ModConfigSpec.ConfigValue<String> GEIGER_HUD_ANCHOR;
+    public static ModConfigSpec.DoubleValue GEIGER_HUD_SCALE;
+    public static ModConfigSpec.IntValue GEIGER_HUD_OFFSET_X;
+    public static ModConfigSpec.IntValue GEIGER_HUD_OFFSET_Y;
+    public static ModConfigSpec.ConfigValue<String> DOSIMETER_DISPLAY_RESOURCE;
+    public static ModConfigSpec.DoubleValue DOSIMETER_MAX_DOSE;
+    public static ModConfigSpec.DoubleValue DOSIMETER_MEDIUM_DOSE;
+    public static ModConfigSpec.DoubleValue DOSIMETER_HIGH_DOSE;
+    public static ModConfigSpec.DoubleValue DOSIMETER_ICON_SHAKE_MEDIUM_DISTANCE;
+    public static ModConfigSpec.DoubleValue DOSIMETER_ICON_SHAKE_MAX_DISTANCE;
+    public static ModConfigSpec.DoubleValue DOSIMETER_ICON_SHAKE_SPEED;
+    public static ModConfigSpec.DoubleValue MASTER_SOUND_VOLUME;
+    public static ModConfigSpec.DoubleValue GASMASK_BREATHING_VOLUME;
+    public static ModConfigSpec.DoubleValue GASMASK_CHOKING_REMAINING_DURABILITY;
+    public static ModConfigSpec.DoubleValue FILTER_REPLENISH_VOLUME;
+    public static ModConfigSpec.ConfigValue<String> DOSIMETER_HUD_ANCHOR;
+    public static ModConfigSpec.DoubleValue DOSIMETER_HUD_SCALE;
+    public static ModConfigSpec.IntValue DOSIMETER_HUD_OFFSET_X;
+    public static ModConfigSpec.IntValue DOSIMETER_HUD_OFFSET_Y;
+    public static ModConfigSpec.BooleanValue RESISTANCE_PILLS_HUD_ENABLED;
+    public static ModConfigSpec.ConfigValue<String> RESISTANCE_PILLS_HUD_ANCHOR;
+    public static ModConfigSpec.DoubleValue RESISTANCE_PILLS_HUD_SCALE;
+    public static ModConfigSpec.IntValue RESISTANCE_PILLS_HUD_OFFSET_X;
+    public static ModConfigSpec.IntValue RESISTANCE_PILLS_HUD_OFFSET_Y;
+    public static ModConfigSpec.BooleanValue CURIOS_HEAD_OVERRIDE_HELMET_RENDER;
+    public static ModConfigSpec.BooleanValue HIDE_HAZARD_IMMUNITY_EFFECT;
 
     private static final List<String> DEFAULT_ENABLED_HAZARD_TYPES = List.of();
     private static final List<String> DEFAULT_ENABLED_HAZARD_SOURCES = List.of();
 
-    private static volatile Set<ResourceLocation> enabledHazardTypes = null;
-    private static volatile Set<ResourceLocation> enabledHazardSources = null;
+    private static volatile Set<Identifier> enabledHazardTypes = null;
+    private static volatile Set<Identifier> enabledHazardSources = null;
 
-    public static void register() {
-        ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
+    public static void register(ModContainer container) {
+        ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
 
         builder.comment("General settings").push(CATEGORY_GENERAL);
 
@@ -137,9 +137,9 @@ public class Config {
                 .defineInRange("resistancePillsMaxStacks", 0, 0, 1_000_000);
 
         builder.pop();
-        ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, builder.build());
+        container.registerConfig(ModConfig.Type.SYNCED, builder.build(), "hazardous-server.toml");
 
-        ForgeConfigSpec.Builder clientBuilder = new ForgeConfigSpec.Builder();
+        ModConfigSpec.Builder clientBuilder = new ModConfigSpec.Builder();
         clientBuilder.comment("Client settings").push(CATEGORY_CLIENT);
 
         GEIGER_DISPLAY_HAZARD_TYPE = clientBuilder
@@ -249,7 +249,7 @@ public class Config {
                 .define("hideHazardImmunityEffect", false);
 
         clientBuilder.pop();
-        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, clientBuilder.build());
+        container.registerConfig(ModConfig.Type.CLIENT, clientBuilder.build());
     }
 
     public static void onConfigLoading(ModConfigEvent.Loading event) {
@@ -259,7 +259,7 @@ public class Config {
     public static void onConfigReloading(ModConfigEvent.Reloading event) {
         ModConfig config = event.getConfig();
         invalidateCaches(config);
-        if (Hazardous.MODID.equals(config.getModId()) && config.getType() == ModConfig.Type.SERVER) {
+        if (Hazardous.MODID.equals(config.getModId()) && config.getType() == ModConfig.Type.SYNCED) {
             MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
             if (server != null) {
                 server.execute(() -> Messages.syncItemEmissionRules(server.getPlayerList().getPlayers(), server.registryAccess()));
@@ -267,20 +267,20 @@ public class Config {
         }
     }
 
-    public static boolean isHazardTypeEnabled(ResourceLocation id) {
+    public static boolean isHazardTypeEnabled(Identifier id) {
         return getEnabledHazardTypes().contains(id);
     }
 
-    public static boolean isHazardSourceEnabled(ResourceLocation id) {
+    public static boolean isHazardSourceEnabled(Identifier id) {
         return getEnabledHazardSources().contains(id);
     }
 
-    private static Set<ResourceLocation> getEnabledHazardTypes() {
-        Set<ResourceLocation> cached = enabledHazardTypes;
+    private static Set<Identifier> getEnabledHazardTypes() {
+        Set<Identifier> cached = enabledHazardTypes;
         if (cached == null) {
-            Set<ResourceLocation> parsed = new HashSet<>();
+            Set<Identifier> parsed = new HashSet<>();
             for (String s : ENABLED_HAZARD_TYPES.get()) {
-                ResourceLocation rl = ResourceLocation.tryParse(s);
+                Identifier rl = Identifier.tryParse(s);
                 if (rl == null) {
                     Hazardous.LOGGER.warn("Invalid hazard type id '{}' in config 'enabledHazardTypes'", s);
                     continue;
@@ -293,12 +293,12 @@ public class Config {
         return cached;
     }
 
-    private static Set<ResourceLocation> getEnabledHazardSources() {
-        Set<ResourceLocation> cached = enabledHazardSources;
+    private static Set<Identifier> getEnabledHazardSources() {
+        Set<Identifier> cached = enabledHazardSources;
         if (cached == null) {
-            Set<ResourceLocation> parsed = new HashSet<>();
+            Set<Identifier> parsed = new HashSet<>();
             for (String s : ENABLED_HAZARD_SOURCES.get()) {
-                ResourceLocation rl = ResourceLocation.tryParse(s);
+                Identifier rl = Identifier.tryParse(s);
                 if (rl == null) {
                     Hazardous.LOGGER.warn("Invalid hazard source id '{}' in config 'enabledHazardSources'", s);
                     continue;
@@ -319,44 +319,44 @@ public class Config {
         enabledHazardSources = null;
     }
 
-    public static Optional<ResourceLocation> getGeigerDisplayHazardType() {
+    public static Optional<Identifier> getGeigerDisplayHazardType() {
         String value = GEIGER_DISPLAY_HAZARD_TYPE.get();
         if (value == null || value.isBlank()) {
             return Optional.empty();
         }
-        return Optional.ofNullable(ResourceLocation.tryParse(value));
+        return Optional.ofNullable(Identifier.tryParse(value));
     }
 
-    public static Optional<ResourceLocation> getGasmaskProtectedType() {
+    public static Optional<Identifier> getGasmaskProtectedType() {
         String value = GASMASK_PROTECTED_TYPE.get();
         if (value == null || value.isBlank()) {
             return Optional.empty();
         }
-        return Optional.ofNullable(ResourceLocation.tryParse(value));
+        return Optional.ofNullable(Identifier.tryParse(value));
     }
 
-    public static Optional<ResourceLocation> getDosimeterDisplayResource() {
+    public static Optional<Identifier> getDosimeterDisplayResource() {
         String value = DOSIMETER_DISPLAY_RESOURCE.get();
         if (value == null || value.isBlank()) {
             return Optional.empty();
         }
-        return Optional.ofNullable(ResourceLocation.tryParse(value));
+        return Optional.ofNullable(Identifier.tryParse(value));
     }
 
-    public static Optional<ResourceLocation> getPillsAttribute() {
+    public static Optional<Identifier> getPillsAttribute() {
         String value = PILLS_ATTRIBUTE.get();
         if (value == null || value.isBlank()) {
             return Optional.empty();
         }
-        return Optional.ofNullable(ResourceLocation.tryParse(value));
+        return Optional.ofNullable(Identifier.tryParse(value));
     }
 
-    public static Optional<ResourceLocation> getResistancePillsAttribute() {
+    public static Optional<Identifier> getResistancePillsAttribute() {
         String value = RESISTANCE_PILLS_ATTRIBUTE.get();
         if (value == null || value.isBlank()) {
             return Optional.empty();
         }
-        return Optional.ofNullable(ResourceLocation.tryParse(value));
+        return Optional.ofNullable(Identifier.tryParse(value));
     }
 
     public static GeigerHudAnchor getGeigerHudAnchor() {
@@ -379,7 +379,7 @@ public class Config {
         return clampSoundVolume(getClampedMasterSoundVolume() * Math.max(0.0, baseVolume));
     }
 
-    public static float applyMasterSoundVolume(ForgeConfigSpec.DoubleValue soundVolume) {
+    public static float applyMasterSoundVolume(ModConfigSpec.DoubleValue soundVolume) {
         return applyMasterSoundVolume(soundVolume.get());
     }
 

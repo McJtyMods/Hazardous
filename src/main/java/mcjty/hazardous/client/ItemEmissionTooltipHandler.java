@@ -6,11 +6,11 @@ import mcjty.hazardous.setup.Config;
 import mcjty.hazardous.setup.HazardousTags;
 import mcjty.hazardous.setup.Registration;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
-import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.event.entity.player.ItemTooltipEvent;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
 import java.util.List;
 import java.util.Locale;
@@ -44,7 +44,7 @@ public class ItemEmissionTooltipHandler {
         if (!stack.is(HazardousTags.PROTECTIVE_ARMOR) || stack.is(Registration.GASMASK.get())) {
             return;
         }
-        if (!(stack.getItem() instanceof ArmorItem)) {
+        if (!stack.has(DataComponents.EQUIPPABLE)) {
             return;
         }
 

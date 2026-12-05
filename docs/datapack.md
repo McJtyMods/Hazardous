@@ -268,7 +268,7 @@ Association variants:
 - stack predicate fields:
   - exactly one of `item` or `tag`
   - `count` (optional int, default `1`): minimum stack size
-  - `nbt` (optional string): SNBT that must match the stack NBT
+  - `nbt` (optional string): SNBT that must match the stack's `minecraft:custom_data` component
 
 Validation note:
 - Reload validates association and transmission compatibility.

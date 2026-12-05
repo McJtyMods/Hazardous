@@ -18,11 +18,11 @@ public class CuriosCompat {
     private static final List<String> HEAD_OR_FACE_SLOTS = List.of(HEAD_SLOT, FACE_SLOT);
 
     public static boolean hasActiveGeigerCounter(Player player) {
-        return CuriosApi.getCuriosHelper().findFirstCurio(player, Registration.GEIGER_COUNTER.get()).isPresent();
+        return CuriosApi.getCuriosInventory(player).flatMap(inventory -> inventory.findFirstCurio(Registration.GEIGER_COUNTER.get())).isPresent();
     }
 
     public static boolean hasActiveDosimeter(Player player) {
-        return CuriosApi.getCuriosHelper().findFirstCurio(player, Registration.DOSIMETER.get()).isPresent();
+        return CuriosApi.getCuriosInventory(player).flatMap(inventory -> inventory.findFirstCurio(Registration.DOSIMETER.get())).isPresent();
     }
 
     public static Optional<ItemStack> findFirstHeadCurio(Player player, Item item) {
@@ -31,7 +31,7 @@ public class CuriosCompat {
     }
 
     public static Optional<SlotResult> findFirstHeadCurio(LivingEntity entity, Predicate<ItemStack> predicate) {
-        return CuriosApi.getCuriosHelper().findCurios(entity, HEAD_SLOT).stream()
+        return CuriosApi.getCuriosInventory(entity).map(inventory -> inventory.findCurios(HEAD_SLOT)).stream().flatMap(List::stream)
                 .filter(slotResult -> predicate.test(slotResult.stack()))
                 .findFirst();
     }
@@ -43,7 +43,7 @@ public class CuriosCompat {
 
     public static Optional<SlotResult> findFirstHeadOrFaceCurio(LivingEntity entity, Predicate<ItemStack> predicate) {
         for (String slot : HEAD_OR_FACE_SLOTS) {
-            Optional<SlotResult> result = CuriosApi.getCuriosHelper().findCurios(entity, slot).stream()
+            Optional<SlotResult> result = CuriosApi.getCuriosInventory(entity).map(inventory -> inventory.findCurios(slot)).stream().flatMap(List::stream)
                     .filter(slotResult -> predicate.test(slotResult.stack()))
                     .findFirst();
             if (result.isPresent()) {

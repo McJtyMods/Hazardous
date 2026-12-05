@@ -6,16 +6,17 @@ import mcjty.lib.blocks.RotationType;
 import mcjty.lib.builder.BlockBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -27,9 +28,9 @@ public class RadiationPurifierControllerBlock extends BaseBlock {
     public static final BooleanProperty FORMED = BooleanProperty.create("formed");
     public static final BooleanProperty ACTIVE = BlockStateProperties.LIT;
 
-    public RadiationPurifierControllerBlock() {
+    public RadiationPurifierControllerBlock(Properties properties) {
         super(new BlockBuilder()
-                .properties(Properties.copy(Blocks.IRON_BLOCK).noOcclusion())
+                .properties(properties)
                 .tileEntitySupplier(RadiationPurifierControllerBlockEntity::new));
         registerDefaultState(defaultBlockState()
                 .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH)
@@ -65,18 +66,15 @@ public class RadiationPurifierControllerBlock extends BaseBlock {
 
     @Override
     public void neighborChanged(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos,
-                                @Nonnull Block neighborBlock, @Nonnull BlockPos neighborPos, boolean moving) {
-        super.neighborChanged(state, level, pos, neighborBlock, neighborPos, moving);
+                                @Nonnull Block neighborBlock, @Nullable Orientation orientation, boolean moving) {
+        super.neighborChanged(state, level, pos, neighborBlock, orientation, moving);
         updateFormation(level, pos);
     }
 
     @Override
-    public void onRemove(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos,
-                         @Nonnull BlockState newState, boolean moving) {
-        if (!state.is(newState.getBlock())) {
-            unformOwnedBase(level, pos, state);
-        }
-        super.onRemove(state, level, pos, newState, moving);
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean moving) {
+        unformOwnedBase(level, pos, state);
+        super.affectNeighborsAfterRemoval(state, level, pos, moving);
     }
 
     public static BlockPos getBasePos(BlockPos controllerPos, BlockState controllerState) {
@@ -84,7 +82,7 @@ public class RadiationPurifierControllerBlock extends BaseBlock {
     }
 
     public static void updateFormation(Level level, BlockPos controllerPos) {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return;
         }
         BlockState controllerState = level.getBlockState(controllerPos);
@@ -171,7 +169,7 @@ public class RadiationPurifierControllerBlock extends BaseBlock {
     }
 
     private static void unformOwnedBase(Level level, BlockPos controllerPos, BlockState controllerState) {
-        if (level.isClientSide || !controllerState.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
+        if (level.isClientSide() || !controllerState.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
             return;
         }
         BlockPos basePos = getBasePos(controllerPos, controllerState);

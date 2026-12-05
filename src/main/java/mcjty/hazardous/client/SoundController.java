@@ -12,13 +12,13 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.resources.sounds.TickableSoundInstance;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.client.sounds.WeighedSoundEvents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.client.event.sound.PlaySoundEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 import java.util.OptionalDouble;
 
@@ -36,10 +36,7 @@ public class SoundController {
     private static boolean filterRepairPending = false;
     private static int filterRepairTimeout = 0;
 
-    public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) {
-            return;
-        }
+    public static void onClientTick(ClientTickEvent.Post event) {
 
         Minecraft minecraft = Minecraft.getInstance();
         if (Config.getClampedMasterSoundVolume() <= 0.0f) {
@@ -85,7 +82,7 @@ public class SoundController {
             return;
         }
 
-        ResourceLocation location = sound.getLocation();
+        Identifier location = sound.getIdentifier();
         if (!Hazardous.MODID.equals(location.getNamespace())) {
             return;
         }
@@ -234,7 +231,7 @@ public class SoundController {
             return;
         }
 
-        int selectedSlot = player.getInventory().selected;
+        int selectedSlot = player.getInventory().getSelectedSlot();
         if (!pillsSelectionInitialized) {
             pillsSelectionInitialized = true;
             lastSelectedSlot = selectedSlot;
@@ -245,7 +242,7 @@ public class SoundController {
         }
 
         lastSelectedSlot = selectedSlot;
-        ItemStack selectedStack = player.getInventory().getSelected();
+        ItemStack selectedStack = player.getMainHandItem();
         if (!isPills(selectedStack)) {
             return;
         }
@@ -487,13 +484,18 @@ public class SoundController {
         }
 
         @Override
-        public ResourceLocation getLocation() {
-            return delegate.getLocation();
+        public Identifier getIdentifier() {
+            return delegate.getIdentifier();
         }
 
         @Override
-        public WeighedSoundEvents resolve(SoundManager soundManager) {
-            return delegate.resolve(soundManager);
+        public WeighedSoundEvents getOrResolve(SoundManager soundManager) {
+            return delegate.getOrResolve(soundManager);
+        }
+
+        @Override
+        public WeighedSoundEvents getSoundEvent() {
+            return delegate.getSoundEvent();
         }
 
         @Override

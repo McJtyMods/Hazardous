@@ -1,33 +1,32 @@
 package mcjty.hazardous.client;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import mcjty.hazardous.Hazardous;
 import mcjty.hazardous.compat.CuriosCompat;
 import mcjty.hazardous.data.PlayerHazardData;
 import mcjty.hazardous.setup.Config;
 import mcjty.hazardous.setup.Registration;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.client.event.RenderGuiOverlayEvent;
-import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.fml.ModList;
+import org.joml.Matrix3x2fStack;
 
 import java.util.*;
 
 public class RadiationOverlayRenderer {
 
-    private static final ResourceLocation GEIGER_UI = new ResourceLocation(Hazardous.MODID, "textures/gui/geiger_ui.png");
-    private static final ResourceLocation GEIGER_UI_POINTER = new ResourceLocation(Hazardous.MODID, "textures/gui/geiger_ui_pointer.png");
-    private static final ResourceLocation DOSIMETER_UI = new ResourceLocation(Hazardous.MODID, "textures/gui/dosimeter_ui.png");
-    private static final ResourceLocation DOSIMETER_UI_ICON = new ResourceLocation(Hazardous.MODID, "textures/gui/dosimeter_ui_icon.png");
+    private static final Identifier GEIGER_UI = Identifier.fromNamespaceAndPath(Hazardous.MODID, "textures/gui/geiger_ui.png");
+    private static final Identifier GEIGER_UI_POINTER = Identifier.fromNamespaceAndPath(Hazardous.MODID, "textures/gui/geiger_ui_pointer.png");
+    private static final Identifier DOSIMETER_UI = Identifier.fromNamespaceAndPath(Hazardous.MODID, "textures/gui/dosimeter_ui.png");
+    private static final Identifier DOSIMETER_UI_ICON = Identifier.fromNamespaceAndPath(Hazardous.MODID, "textures/gui/dosimeter_ui_icon.png");
 
     private static final int GEIGER_UI_TEX_W = 46;
     private static final int GEIGER_UI_TEX_H = 72;
@@ -71,10 +70,7 @@ public class RadiationOverlayRenderer {
     private static final float DIAL_CENTER_X_RATIO = 199.0f / 400.0f;
     private static final float DIAL_CENTER_Y_RATIO = 117.0f / 576.0f;
 
-    public static void onRender(RenderGuiOverlayEvent.Post event) {
-        if (event.getOverlay() != VanillaGuiOverlay.BOSS_EVENT_PROGRESS.type()) {
-            return;
-        }
+    public static void onRender(GuiGraphicsExtractor graphics, DeltaTracker delta) {
         Minecraft minecraft = Minecraft.getInstance();
         Player player = minecraft.player;
         if (player == null) {
@@ -82,18 +78,18 @@ public class RadiationOverlayRenderer {
         }
 
         if (hasActiveGeiger(player)) {
-            renderGeiger(event, minecraft);
+            renderGeiger(graphics, minecraft);
         }
         if (isDosimeterHudVisible(player)) {
-            renderDosimeter(event, minecraft);
+            renderDosimeter(graphics, minecraft);
         }
         if (Config.RESISTANCE_PILLS_HUD_ENABLED.get()) {
-            renderResistancePills(event, minecraft);
+            renderResistancePills(graphics, minecraft);
         }
     }
 
-    private static void renderGeiger(RenderGuiOverlayEvent.Post event, Minecraft minecraft) {
-        Optional<ResourceLocation> displayResource = Config.getGeigerDisplayHazardType();
+    private static void renderGeiger(GuiGraphicsExtractor graphics, Minecraft minecraft) {
+        Optional<Identifier> displayResource = Config.getGeigerDisplayHazardType();
         if (displayResource.isPresent()) {
             LocalPlayer player = minecraft.player;
             if (player == null) {
@@ -126,31 +122,30 @@ public class RadiationOverlayRenderer {
                 case BOTTOM_LEFT, BOTTOM_CENTER, BOTTOM_RIGHT -> screenHeight - scaledHeight - offsetY;
             };
 
-            GuiGraphics graphics = event.getGuiGraphics();
-            PoseStack pose = graphics.pose();
+            Matrix3x2fStack pose = graphics.pose();
 
-            pose.pushPose();
-            pose.translate(x, y, 0.0f);
-            pose.scale(uiScale, uiScale, 1.0f);
+            pose.pushMatrix();
+            pose.translate(x, y);
+            pose.scale(uiScale, uiScale);
 
-            graphics.blit(GEIGER_UI, 0, 0, 0, 0, GEIGER_UI_TEX_W, GEIGER_UI_TEX_H, GEIGER_UI_TEX_W, GEIGER_UI_TEX_H);
+            graphics.blit(RenderPipelines.GUI_TEXTURED, GEIGER_UI, 0, 0, 0, 0, GEIGER_UI_TEX_W, GEIGER_UI_TEX_H, GEIGER_UI_TEX_W, GEIGER_UI_TEX_H);
 
             int dialCenterX = Mth.floor(GEIGER_UI_TEX_W * DIAL_CENTER_X_RATIO);
             int dialCenterY = Mth.floor(GEIGER_UI_TEX_H * DIAL_CENTER_Y_RATIO);
 
-            pose.pushPose();
-            pose.translate(dialCenterX, dialCenterY, 0.0f);
-            pose.mulPose(Axis.ZP.rotationDegrees(pointerAngle));
-            pose.translate(-POINTER_PIVOT_X, -POINTER_PIVOT_Y, 0.0f);
-            graphics.blit(GEIGER_UI_POINTER, 0, 0, 0, 0, POINTER_TEX_W, POINTER_TEX_H, POINTER_TEX_W, POINTER_TEX_H);
-            pose.popPose();
+            pose.pushMatrix();
+            pose.translate(dialCenterX, dialCenterY);
+            pose.rotate(pointerAngle * Mth.DEG_TO_RAD);
+            pose.translate(-POINTER_PIVOT_X, -POINTER_PIVOT_Y);
+            graphics.blit(RenderPipelines.GUI_TEXTURED, GEIGER_UI_POINTER, 0, 0, 0, 0, POINTER_TEX_W, POINTER_TEX_H, POINTER_TEX_W, POINTER_TEX_H);
+            pose.popMatrix();
 
-            pose.popPose();
+            pose.popMatrix();
         }
     }
 
-    private static void renderDosimeter(RenderGuiOverlayEvent.Post event, Minecraft minecraft) {
-        Map<ResourceLocation, Double> values = ClientData.getDoseValues();
+    private static void renderDosimeter(GuiGraphicsExtractor graphics, Minecraft minecraft) {
+        Map<Identifier, Double> values = ClientData.getDoseValues();
         if (values == null || values.isEmpty()) {
             return;
         }
@@ -178,29 +173,29 @@ public class RadiationOverlayRenderer {
             case BOTTOM_LEFT, BOTTOM_CENTER, BOTTOM_RIGHT -> screenHeight - scaledHeight - offsetY;
         };
 
-        event.getGuiGraphics().pose().pushPose();
-        event.getGuiGraphics().pose().translate(x, y, 0.0f);
-        event.getGuiGraphics().pose().scale(uiScale, uiScale, 1.0f);
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(x, y);
+        graphics.pose().scale(uiScale, uiScale);
 
-        event.getGuiGraphics().blit(DOSIMETER_UI, 0, 0, 0, 0, DOSIMETER_UI_TEX_W, DOSIMETER_UI_TEX_H, DOSIMETER_UI_TEX_W, DOSIMETER_UI_TEX_H);
-        renderDosimeterRadiationIcon(event, minecraft, dose);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, DOSIMETER_UI, 0, 0, 0, 0, DOSIMETER_UI_TEX_W, DOSIMETER_UI_TEX_H, DOSIMETER_UI_TEX_W, DOSIMETER_UI_TEX_H);
+        renderDosimeterRadiationIcon(graphics, minecraft, dose);
 
         int barColor = getDosimeterBarColor(dose);
         int fillHeight = Mth.floor(DOSIMETER_BAR_H * ratio);
         int fillTop = DOSIMETER_BAR_Y + (DOSIMETER_BAR_H - fillHeight);
 
-        event.getGuiGraphics().fill(DOSIMETER_BAR_X, DOSIMETER_BAR_Y, DOSIMETER_BAR_X + DOSIMETER_BAR_W, DOSIMETER_BAR_Y + DOSIMETER_BAR_H, DOSIMETER_BAR_BG_COLOR);
+        graphics.fill(DOSIMETER_BAR_X, DOSIMETER_BAR_Y, DOSIMETER_BAR_X + DOSIMETER_BAR_W, DOSIMETER_BAR_Y + DOSIMETER_BAR_H, DOSIMETER_BAR_BG_COLOR);
         if (fillHeight > 0) {
-            event.getGuiGraphics().fill(DOSIMETER_BAR_X, fillTop, DOSIMETER_BAR_X + DOSIMETER_BAR_W, DOSIMETER_BAR_Y + DOSIMETER_BAR_H, barColor);
+            graphics.fill(DOSIMETER_BAR_X, fillTop, DOSIMETER_BAR_X + DOSIMETER_BAR_W, DOSIMETER_BAR_Y + DOSIMETER_BAR_H, barColor);
         }
 
-        renderDosimeterDoseText(event, minecraft, dose);
+        renderDosimeterDoseText(graphics, minecraft, dose);
 
-        event.getGuiGraphics().pose().popPose();
+        graphics.pose().popMatrix();
     }
 
-    private static void renderResistancePills(RenderGuiOverlayEvent.Post event, Minecraft minecraft) {
-        Map<ResourceLocation, PlayerHazardData.ResistancePillStatus> values = ClientData.getResistancePillStatuses();
+    private static void renderResistancePills(GuiGraphicsExtractor graphics, Minecraft minecraft) {
+        Map<Identifier, PlayerHazardData.ResistancePillStatus> values = ClientData.getResistancePillStatuses();
         if (values == null || values.isEmpty()) {
             return;
         }
@@ -210,7 +205,7 @@ public class RadiationOverlayRenderer {
 
         long gameTime = minecraft.player.level().getGameTime();
         List<String> lines = new ArrayList<>();
-        for (Map.Entry<ResourceLocation, PlayerHazardData.ResistancePillStatus> entry : values.entrySet()) {
+        for (Map.Entry<Identifier, PlayerHazardData.ResistancePillStatus> entry : values.entrySet()) {
             long remainingTicks = Math.max(0L, entry.getValue().expiresAt() - gameTime);
             if (remainingTicks <= 0L || entry.getValue().stacks() <= 0 || entry.getValue().amount() <= 0.0) {
                 continue;
@@ -221,7 +216,6 @@ public class RadiationOverlayRenderer {
             return;
         }
 
-        GuiGraphics graphics = event.getGuiGraphics();
         float uiScale = Config.RESISTANCE_PILLS_HUD_SCALE.get().floatValue();
         String title = Component.translatable("message.hazardous.resistance_pills.hud_title").getString();
         int titleHeight = scaledTextHeight(RESISTANCE_PILLS_TITLE_SCALE);
@@ -252,9 +246,9 @@ public class RadiationOverlayRenderer {
             case BOTTOM_LEFT, BOTTOM_CENTER, BOTTOM_RIGHT -> screenHeight - scaledHeight - offsetY;
         };
 
-        graphics.pose().pushPose();
-        graphics.pose().translate(x, y, 0.0f);
-        graphics.pose().scale(uiScale, uiScale, 1.0f);
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(x, y);
+        graphics.pose().scale(uiScale, uiScale);
 
         graphics.fill(0, 0, boxWidth, boxHeight, RESISTANCE_PILLS_BG_COLOR);
         graphics.fill(0, 0, boxWidth, 1, RESISTANCE_PILLS_BORDER_COLOR);
@@ -270,28 +264,28 @@ public class RadiationOverlayRenderer {
             drawY += lineHeight + RESISTANCE_PILLS_LINE_GAP;
         }
 
-        graphics.pose().popPose();
+        graphics.pose().popMatrix();
     }
 
-    private static void renderDosimeterRadiationIcon(RenderGuiOverlayEvent.Post event, Minecraft minecraft, double dose) {
+    private static void renderDosimeterRadiationIcon(GuiGraphicsExtractor graphics, Minecraft minecraft, double dose) {
         HudShakeOffset shake = calculateDosimeterIconShake(minecraft, dose);
 
-        event.getGuiGraphics().pose().pushPose();
-        event.getGuiGraphics().pose().translate(DOSIMETER_ICON_X + shake.x(), DOSIMETER_ICON_Y + shake.y(), 0.0f);
-        event.getGuiGraphics().blit(DOSIMETER_UI_ICON, 0, 0, 0, 0, DOSIMETER_ICON_TEX_W, DOSIMETER_ICON_TEX_H, DOSIMETER_ICON_TEX_W, DOSIMETER_ICON_TEX_H);
-        event.getGuiGraphics().pose().popPose();
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(DOSIMETER_ICON_X + shake.x(), DOSIMETER_ICON_Y + shake.y());
+        graphics.blit(RenderPipelines.GUI_TEXTURED, DOSIMETER_UI_ICON, 0, 0, 0, 0, DOSIMETER_ICON_TEX_W, DOSIMETER_ICON_TEX_H, DOSIMETER_ICON_TEX_W, DOSIMETER_ICON_TEX_H);
+        graphics.pose().popMatrix();
     }
 
-    private static void renderDosimeterDoseText(RenderGuiOverlayEvent.Post event, Minecraft minecraft, double dose) {
+    private static void renderDosimeterDoseText(GuiGraphicsExtractor graphics, Minecraft minecraft, double dose) {
         String text = formatDosimeterDose(dose);
         float inverseScale = 1.0f / DOSIMETER_TEXT_SCALE;
         int drawX = Mth.floor(DOSIMETER_TEXT_X * inverseScale);
         int drawY = Mth.floor(DOSIMETER_TEXT_Y * inverseScale);
 
-        event.getGuiGraphics().pose().pushPose();
-        event.getGuiGraphics().pose().scale(DOSIMETER_TEXT_SCALE, DOSIMETER_TEXT_SCALE, 1.0f);
-        event.getGuiGraphics().drawString(minecraft.font, text, drawX, drawY, DOSIMETER_TEXT_COLOR, false);
-        event.getGuiGraphics().pose().popPose();
+        graphics.pose().pushMatrix();
+        graphics.pose().scale(DOSIMETER_TEXT_SCALE, DOSIMETER_TEXT_SCALE);
+        graphics.text(minecraft.font, text, drawX, drawY, DOSIMETER_TEXT_COLOR, false);
+        graphics.pose().popMatrix();
     }
 
     private static String formatDosimeterDose(double dose) {
@@ -304,7 +298,7 @@ public class RadiationOverlayRenderer {
         return String.format(Locale.ROOT, "%.2f", dose);
     }
 
-    private static String formatResistancePillLine(ResourceLocation attributeId, PlayerHazardData.ResistancePillStatus status, long remainingTicks) {
+    private static String formatResistancePillLine(Identifier attributeId, PlayerHazardData.ResistancePillStatus status, long remainingTicks) {
         return String.format(
                 Locale.ROOT,
                 "%s +%d%% x%d  %s",
@@ -315,8 +309,8 @@ public class RadiationOverlayRenderer {
         );
     }
 
-    private static String getAttributeName(ResourceLocation attributeId) {
-        Attribute attribute = ForgeRegistries.ATTRIBUTES.getValue(attributeId);
+    private static String getAttributeName(Identifier attributeId) {
+        Attribute attribute = BuiltInRegistries.ATTRIBUTE.getValue(attributeId);
         if (attribute == null) {
             return attributeId.toString();
         }
@@ -341,12 +335,12 @@ public class RadiationOverlayRenderer {
         return Mth.ceil(9 * scale);
     }
 
-    private static void drawScaledText(GuiGraphics graphics, Minecraft minecraft, String text, int x, int y, float scale, int color) {
-        graphics.pose().pushPose();
-        graphics.pose().translate(x, y, 0.0f);
-        graphics.pose().scale(scale, scale, 1.0f);
-        graphics.drawString(minecraft.font, text, 0, 0, color, false);
-        graphics.pose().popPose();
+    private static void drawScaledText(GuiGraphicsExtractor graphics, Minecraft minecraft, String text, int x, int y, float scale, int color) {
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(x, y);
+        graphics.pose().scale(scale, scale);
+        graphics.text(minecraft.font, text, 0, 0, color, false);
+        graphics.pose().popMatrix();
     }
 
     private static float calculatePointerAngle(double radiation) {
@@ -390,7 +384,7 @@ public class RadiationOverlayRenderer {
         float minAmplitude = maxAmplitude * POINTER_TWITCH_MIN_RATIO;
         float amplitude = Mth.lerp((float) Math.sqrt(intensity), minAmplitude, maxAmplitude);
         float speed = (float) Math.max(0.1, Config.GEIGER_NEEDLE_JITTER_SPEED.get());
-        float time = (minecraft.player.tickCount + minecraft.getFrameTime()) * speed;
+        float time = (minecraft.player.tickCount + minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false)) * speed;
 
         // Blend two waves so the motion reads as a subtle Geiger flutter instead of a smooth pendulum.
         float waveA = Mth.sin(time * 0.95f);
@@ -433,7 +427,7 @@ public class RadiationOverlayRenderer {
         }
 
         float speed = (float) Math.max(0.1, Config.DOSIMETER_ICON_SHAKE_SPEED.get());
-        float time = (minecraft.player.tickCount + minecraft.getFrameTime()) * speed;
+        float time = (minecraft.player.tickCount + minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false)) * speed;
 
         // Blend a couple of frequencies so the icon vibrates gently instead of orbiting in a perfect loop.
         float waveX = (Mth.sin(time * 0.93f) * 0.7f) + (Mth.sin(time * 2.41f + 0.6f) * 0.3f);
@@ -462,8 +456,8 @@ public class RadiationOverlayRenderer {
         return Mth.lerp(progress, mediumAmplitude, maxAmplitude);
     }
 
-    private static double resolveDoseToDisplay(Map<ResourceLocation, Double> values) {
-        Optional<ResourceLocation> resource = Config.getDosimeterDisplayResource();
+    private static double resolveDoseToDisplay(Map<Identifier, Double> values) {
+        Optional<Identifier> resource = Config.getDosimeterDisplayResource();
         if (resource.isPresent()) {
             return values.getOrDefault(resource.get(), 0.0);
         }
@@ -481,11 +475,11 @@ public class RadiationOverlayRenderer {
         if (!isGeigerHudVisible(player)) {
             return OptionalDouble.empty();
         }
-        Optional<ResourceLocation> displayResource = Config.getGeigerDisplayHazardType();
+        Optional<Identifier> displayResource = Config.getGeigerDisplayHazardType();
         if (displayResource.isEmpty()) {
             return OptionalDouble.empty();
         }
-        Map<ResourceLocation, Double> values = ClientData.getRadiationValues();
+        Map<Identifier, Double> values = ClientData.getRadiationValues();
         if (values == null) {
             return OptionalDouble.empty();
         }
@@ -496,7 +490,7 @@ public class RadiationOverlayRenderer {
         if (!isDosimeterHudVisible(player)) {
             return OptionalDouble.empty();
         }
-        Map<ResourceLocation, Double> values = ClientData.getDoseValues();
+        Map<Identifier, Double> values = ClientData.getDoseValues();
         if (values == null || values.isEmpty()) {
             return OptionalDouble.empty();
         }
@@ -504,21 +498,21 @@ public class RadiationOverlayRenderer {
     }
 
     public static boolean isGeigerHudVisible(Player player) {
-        if (player.getInventory().getSelected().is(Registration.GEIGER_COUNTER.get())) {
+        if (player.getMainHandItem().is(Registration.GEIGER_COUNTER.get())) {
             return true;
         }
         return ModList.get().isLoaded("curios") && CuriosCompat.hasActiveGeigerCounter(player);
     }
 
     public static boolean isDosimeterHudVisible(Player player) {
-        if (player.getInventory().getSelected().is(Registration.DOSIMETER.get())) {
+        if (player.getMainHandItem().is(Registration.DOSIMETER.get())) {
             return true;
         }
         return ModList.get().isLoaded("curios") && CuriosCompat.hasActiveDosimeter(player);
     }
 
     private static boolean hasActiveGeiger(Player player) {
-        if (player.getInventory().getSelected().is(Registration.GEIGER_COUNTER.get())) {
+        if (player.getMainHandItem().is(Registration.GEIGER_COUNTER.get())) {
             return true;
         }
         return ModList.get().isLoaded("curios") && CuriosCompat.hasActiveGeigerCounter(player);

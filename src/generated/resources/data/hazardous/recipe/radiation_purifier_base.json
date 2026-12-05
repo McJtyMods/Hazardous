@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "M": "minecraft:iron_block",
+    "N": "minecraft:netherite_ingot",
+    "O": "minecraft:obsidian",
+    "X": "minecraft:diamond_block"
+  },
+  "pattern": [
+    "ONO",
+    "XMX",
+    "OOO"
+  ],
+  "result": {
+    "id": "hazardous:radiation_purifier_base"
+  }
+}
