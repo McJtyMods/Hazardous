@@ -1,9 +1,9 @@
 package mcjty.hazardous.data.objects;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.Mth;
 
 import java.util.List;
@@ -42,13 +42,13 @@ public record HazardType(
     }
 
     public sealed interface Blocking permits Blocking.None, Blocking.SimpleOcclusion, Blocking.Absorption {
-        Codec<Blocking> CODEC = ExtraCodecs.lazyInitializedCodec(() -> Codec.STRING.dispatch("type",
+        Codec<Blocking> CODEC = Codec.lazyInitialized(() -> Codec.STRING.dispatch("type",
                 HazardType::blockingType,
                 HazardType::getBlockingCodec));
 
         record None() implements Blocking {
             public static final None INSTANCE = new None();
-            public static final Codec<None> CODEC = Codec.unit(INSTANCE);
+            public static final MapCodec<None> CODEC = MapCodec.unit(INSTANCE);
         }
 
         /**
@@ -60,7 +60,7 @@ public record HazardType(
                 double fluidMultiplier,
                 boolean treatLeavesAsSolid
         ) implements Blocking {
-            public static final Codec<SimpleOcclusion> CODEC = RecordCodecBuilder.create(instance ->
+            public static final MapCodec<SimpleOcclusion> CODEC = RecordCodecBuilder.mapCodec(instance ->
                     instance.group(
                             Codec.DOUBLE.fieldOf("solidBlockMultiplier").forGetter(SimpleOcclusion::solidBlockMultiplier),
                             Codec.DOUBLE.fieldOf("fluidMultiplier").forGetter(SimpleOcclusion::fluidMultiplier),
@@ -78,7 +78,7 @@ public record HazardType(
                 List<BlockEntry> blocks,
                 List<TagEntry> tags
         ) implements Blocking {
-            public static final Codec<Absorption> CODEC = RecordCodecBuilder.create(instance ->
+            public static final MapCodec<Absorption> CODEC = RecordCodecBuilder.mapCodec(instance ->
                     instance.group(
                             ResourceLocation.CODEC.fieldOf("absorptionRegistryHint").forGetter(Absorption::absorptionRegistryHint),
                             Codec.DOUBLE.fieldOf("defaultAbsorption").forGetter(Absorption::defaultAbsorption),
@@ -156,7 +156,7 @@ public record HazardType(
         }
     }
 
-    private static Codec<? extends Blocking> getBlockingCodec(String type) {
+    private static MapCodec<? extends Blocking> getBlockingCodec(String type) {
         return switch (type) {
             case "none" -> Blocking.None.CODEC;
             case "simple" -> Blocking.SimpleOcclusion.CODEC;

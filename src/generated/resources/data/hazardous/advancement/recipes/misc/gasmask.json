@@ -5,9 +5,7 @@
       "conditions": {
         "items": [
           {
-            "items": [
-              "hazardous:filter"
-            ]
+            "items": "hazardous:filter"
           }
         ]
       },
@@ -22,14 +20,13 @@
   },
   "requirements": [
     [
-      "has_filter",
-      "has_the_recipe"
+      "has_the_recipe",
+      "has_filter"
     ]
   ],
   "rewards": {
     "recipes": [
       "hazardous:gasmask"
     ]
-  },
-  "sends_telemetry_event": false
+  }
 }

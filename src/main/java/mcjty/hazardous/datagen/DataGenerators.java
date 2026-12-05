@@ -20,18 +20,20 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraftforge.client.model.generators.ConfiguredModel;
-import net.minecraftforge.client.model.generators.ModelFile;
+import net.neoforged.neoforge.client.model.generators.ConfiguredModel;
+import net.neoforged.neoforge.client.model.generators.ModelFile;
 import org.apache.commons.lang3.tuple.Pair;
 
 import java.util.List;
 import java.util.stream.Collectors;
 
+import static mcjty.lib.setup.Registration.ITEM_ENERGY;
+
 public class DataGenerators {
 
-    private static final TagKey<Item> CURIO_TAG = TagKey.create(Registries.ITEM, new ResourceLocation("curios", "curio"));
-    private static final TagKey<Item> CURIOS_HEAD_TAG = TagKey.create(Registries.ITEM, new ResourceLocation("curios", "head"));
-    private static final TagKey<Item> CURIOS_FACESLOT_TAG = TagKey.create(Registries.ITEM, new ResourceLocation("curios", "faceslot"));
+    private static final TagKey<Item> CURIO_TAG = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("curios", "curio"));
+    private static final TagKey<Item> CURIOS_HEAD_TAG = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("curios", "head"));
+    private static final TagKey<Item> CURIOS_FACESLOT_TAG = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("curios", "faceslot"));
 
     public static void datagen(DataGen dataGen) {
         dataGen.addCodecProvider("hazardtypes", Hazardous.MODID + "/hazardtypes", HazardType.CODEC);
@@ -116,7 +118,7 @@ public class DataGenerators {
                         .name("Radiation Purifier Controller")
                         .ironPickaxeTags()
                         .parentedItem("block/radiation_purifier_controller")
-                        .standardLoot(Registration.RADIATION_PURIFIER_CONTROLLER_BLOCK_ENTITY)
+                        .standardLoot(ITEM_ENERGY.get())
                         .blockState(provider -> {
                             ModelFile placeholder = provider.models().cubeAll("radiation_purifier_controller",
                                     provider.modLoc("block/radiation_purifier_controller"));

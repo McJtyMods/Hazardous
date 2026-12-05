@@ -24,7 +24,7 @@
     "qiq"
   ],
   "result": {
-    "item": "hazardous:geiger_counter"
-  },
-  "show_notification": true
+    "count": 1,
+    "id": "hazardous:geiger_counter"
+  }
 }

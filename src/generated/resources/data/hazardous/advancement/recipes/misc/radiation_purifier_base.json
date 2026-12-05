@@ -1,13 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_nether_star": {
+    "has_netherite": {
       "conditions": {
         "items": [
           {
-            "items": [
-              "minecraft:nether_star"
-            ]
+            "items": "minecraft:netherite_ingot"
           }
         ]
       },
@@ -15,21 +13,20 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "hazardous:radiation_purifier_controller"
+        "recipe": "hazardous:radiation_purifier_base"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
   },
   "requirements": [
     [
-      "has_nether_star",
-      "has_the_recipe"
+      "has_the_recipe",
+      "has_netherite"
     ]
   ],
   "rewards": {
     "recipes": [
-      "hazardous:radiation_purifier_controller"
+      "hazardous:radiation_purifier_base"
     ]
-  },
-  "sends_telemetry_event": false
+  }
 }

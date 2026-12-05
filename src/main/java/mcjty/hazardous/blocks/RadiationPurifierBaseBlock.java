@@ -6,7 +6,6 @@ import mcjty.lib.blocks.RotationType;
 import mcjty.lib.builder.BlockBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -31,7 +30,7 @@ public class RadiationPurifierBaseBlock extends BaseBlock {
     public static final BooleanProperty FORMED = BooleanProperty.create("formed");
 
     public RadiationPurifierBaseBlock() {
-        super(new BlockBuilder().properties(Properties.copy(Blocks.IRON_BLOCK).noOcclusion()));
+        super(new BlockBuilder().properties(Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion()));
         registerDefaultState(defaultBlockState()
                 .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH)
                 .setValue(FORMED, false));
@@ -81,15 +80,15 @@ public class RadiationPurifierBaseBlock extends BaseBlock {
 
     @Nonnull
     @Override
-    public InteractionResult use(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos,
-                                 @Nonnull Player player, @Nonnull InteractionHand hand, @Nonnull BlockHitResult hit) {
+    public InteractionResult useWithoutItem(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos,
+                                 @Nonnull Player player, @Nonnull BlockHitResult hit) {
         BlockPos controllerPos = findController(level, pos);
         if (controllerPos == null) {
-            return super.use(state, level, pos, player, hand, hit);
+            return super.useWithoutItem(state, level, pos, player, hit);
         }
         BlockState controllerState = level.getBlockState(controllerPos);
         BlockHitResult controllerHit = new BlockHitResult(hit.getLocation(), hit.getDirection(), controllerPos, hit.isInside());
-        return controllerState.use(level, player, hand, controllerHit);
+        return controllerState.useWithoutItem(level, player, controllerHit);
     }
 
     @Nullable

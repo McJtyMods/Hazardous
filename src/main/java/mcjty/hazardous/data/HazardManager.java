@@ -15,7 +15,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
@@ -27,11 +26,9 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.registries.ForgeRegistries;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.Nullable;
 
@@ -140,12 +137,8 @@ public class HazardManager {
 
     private static boolean isChunkLoaded(Level level, BlockPos pos) {
         if (level instanceof ServerLevel serverLevel) {
-            ServerChunkCache chunkSource = serverLevel.getChunkSource();
-            int x = SectionPos.blockToSectionCoord(pos.getX());
-            int z = SectionPos.blockToSectionCoord(pos.getZ());
-
-            if (chunkSource.mainThread != Thread.currentThread()) return chunkSource.hasChunk(x, z);
-            return chunkSource.getChunkFutureMainThread(x, z, ChunkStatus.FULL, false).isDone();
+            return serverLevel.getChunkSource().getChunkNow(SectionPos.blockToSectionCoord(pos.getX()),
+                    SectionPos.blockToSectionCoord(pos.getZ())) != null;
         }
         return level.isLoaded(pos);
     }
@@ -445,7 +438,7 @@ public class HazardManager {
         private Map<Entity, Double> getMatchingEntitySources(Level level, HazardSource.Association.EntityType association, AABB bounds) {
             Map<Entity, Double> entities = new HashMap<>();
             for (ResourceLocation id : association.entityTypes()) {
-                var entityType = ForgeRegistries.ENTITY_TYPES.getValue(id);
+                var entityType = BuiltInRegistries.ENTITY_TYPE.get(id);
                 if (entityType == null) {
                     continue;
                 }

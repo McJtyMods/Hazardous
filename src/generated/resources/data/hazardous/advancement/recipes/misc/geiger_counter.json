@@ -1,13 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_pills": {
+    "has_comparator": {
       "conditions": {
         "items": [
           {
-            "items": [
-              "hazardous:pills"
-            ]
+            "items": "minecraft:comparator"
           }
         ]
       },
@@ -15,21 +13,20 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "hazardous:resistance_pills"
+        "recipe": "hazardous:geiger_counter"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
   },
   "requirements": [
     [
-      "has_pills",
-      "has_the_recipe"
+      "has_the_recipe",
+      "has_comparator"
     ]
   ],
   "rewards": {
     "recipes": [
-      "hazardous:resistance_pills"
+      "hazardous:geiger_counter"
     ]
-  },
-  "sends_telemetry_event": false
+  }
 }

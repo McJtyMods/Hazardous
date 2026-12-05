@@ -1,21 +1,21 @@
 package mcjty.hazardous.compat;
 
 import mcjty.lib.varia.Logging;
-import mcjty.lostcities.api.ILostCities;
 import mcjty.lostcities.api.ILostChunkInfo;
+import mcjty.lostcities.api.ILostCities;
 import mcjty.lostcities.api.ILostCityCityStyle;
 import mcjty.lostcities.api.ILostCityInfo;
 import mcjty.lostcities.api.ILostCityInformation;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.fml.InterModComms;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.InterModComms;
+import net.neoforged.fml.ModList;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 

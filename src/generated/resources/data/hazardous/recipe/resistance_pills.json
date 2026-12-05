@@ -18,7 +18,7 @@
     " g "
   ],
   "result": {
-    "item": "hazardous:resistance_pills"
-  },
-  "show_notification": true
+    "count": 1,
+    "id": "hazardous:resistance_pills"
+  }
 }

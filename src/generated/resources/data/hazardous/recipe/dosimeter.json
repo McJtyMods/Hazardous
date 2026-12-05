@@ -24,7 +24,7 @@
     "qgq"
   ],
   "result": {
-    "item": "hazardous:dosimeter"
-  },
-  "show_notification": true
+    "count": 1,
+    "id": "hazardous:dosimeter"
+  }
 }

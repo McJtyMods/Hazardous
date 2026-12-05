@@ -1,14 +1,17 @@
 package mcjty.hazardous.items;
 
-import mcjty.hazardous.client.GasmaskItemClient;
 import mcjty.hazardous.compat.CuriosCompat;
 import mcjty.hazardous.setup.Config;
 import mcjty.hazardous.setup.HazardousTags;
 import mcjty.hazardous.setup.Registration;
 import mcjty.lib.builder.TooltipBuilder;
 import net.minecraft.ChatFormatting;
+import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -16,16 +19,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.level.Level;
-import net.minecraftforge.client.extensions.common.IClientItemExtensions;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
-import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.neoforged.fml.ModList;
 
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 public class GasmaskItem extends ArmorItem {
@@ -42,20 +42,15 @@ public class GasmaskItem extends ArmorItem {
             );
 
     public GasmaskItem() {
-        super(GasmaskArmorMaterial.INSTANCE, Type.HELMET, new Properties());
+        super(Registration.GASMASK_MATERIAL, Type.HELMET, new Properties().durability(GasmaskArmorMaterial.DURABILITY));
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        ResourceLocation id = ForgeRegistries.ITEMS.getKey(this);
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(this);
         if (id != null && TOOLTIP.isActive()) {
             TOOLTIP.makeTooltip(id, stack, tooltip, flag);
         }
-    }
-
-    @Override
-    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-        consumer.accept(new GasmaskItemClient());
     }
 
     public static double applyProtectionAndDamage(Player player, ResourceLocation hazardType, double input) {
@@ -117,8 +112,8 @@ public class GasmaskItem extends ArmorItem {
         }
         int newDamage = Math.max(0, currentDamage - amount);
         stack.setDamageValue(newDamage);
-        if (!isBelowLowDurabilityThreshold(stack) && stack.hasTag()) {
-            stack.getTag().remove(LOW_DURABILITY_WARNING_TAG);
+        if (!isBelowLowDurabilityThreshold(stack)) {
+            clearLowDurabilityWarning(stack);
         }
         return currentDamage - newDamage;
     }
@@ -157,9 +152,13 @@ public class GasmaskItem extends ArmorItem {
         if (damage >= maxDamage) {
             return;
         }
-        stack.hurt(1, player.getRandom(), player instanceof ServerPlayer serverPlayer ? serverPlayer : null);
-        if (stack.getDamageValue() > maxDamage) {
-            stack.setDamageValue(maxDamage);
+        if (player instanceof ServerPlayer serverPlayer && !serverPlayer.hasInfiniteMaterials()) {
+            int wear = EnchantmentHelper.processDurabilityChange((ServerLevel) player.level(), stack, 1);
+            if (wear > 0) {
+                int newDamage = Math.min(maxDamage, damage + wear);
+                CriteriaTriggers.ITEM_DURABILITY_CHANGED.trigger(serverPlayer, stack, newDamage);
+                stack.setDamageValue(newDamage);
+            }
         }
         updateLowDurabilityWarning(player, stack);
     }
@@ -169,7 +168,7 @@ public class GasmaskItem extends ArmorItem {
             return;
         }
         updateLowDurabilityWarning(player, stack);
-        stack.hurtAndBreak(1, player, living -> living.broadcastBreakEvent(slot));
+        stack.hurtAndBreak(1, player, slot);
         updateLowDurabilityWarning(player, stack);
     }
 
@@ -178,15 +177,19 @@ public class GasmaskItem extends ArmorItem {
             return;
         }
         if (!isBelowLowDurabilityThreshold(stack)) {
-            if (stack.hasTag()) {
-                stack.getTag().remove(LOW_DURABILITY_WARNING_TAG);
-            }
+            clearLowDurabilityWarning(stack);
             return;
         }
-        if (!stack.getOrCreateTag().getBoolean(LOW_DURABILITY_WARNING_TAG)) {
-            stack.getTag().putBoolean(LOW_DURABILITY_WARNING_TAG, true);
+        if (!stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).contains(LOW_DURABILITY_WARNING_TAG)) {
+            CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putBoolean(LOW_DURABILITY_WARNING_TAG, true));
             player.displayClientMessage(Component.translatable("message.hazardous.protection.low_durability", stack.getHoverName())
                     .withStyle(ChatFormatting.YELLOW), false);
+        }
+    }
+
+    private static void clearLowDurabilityWarning(ItemStack stack) {
+        if (stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).contains(LOW_DURABILITY_WARNING_TAG)) {
+            CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.remove(LOW_DURABILITY_WARNING_TAG));
         }
     }
 

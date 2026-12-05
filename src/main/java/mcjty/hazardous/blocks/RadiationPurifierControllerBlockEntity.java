@@ -4,12 +4,13 @@ import mcjty.hazardous.setup.Config;
 import mcjty.hazardous.setup.Registration;
 import mcjty.lib.api.container.DefaultContainerProvider;
 import mcjty.lib.container.GenericContainer;
-import mcjty.lib.tileentity.Cap;
-import mcjty.lib.tileentity.CapType;
 import mcjty.lib.tileentity.GenericEnergyStorage;
 import mcjty.lib.tileentity.TickingTileEntity;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -18,23 +19,16 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.Lazy;
-import net.minecraftforge.common.util.LazyOptional;
-
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
+import net.neoforged.neoforge.common.util.Lazy;
 
 import static mcjty.lib.api.container.DefaultContainerProvider.empty;
+import static mcjty.lib.setup.Registration.ITEM_ENERGY;
 
 public class RadiationPurifierControllerBlockEntity extends TickingTileEntity {
 
-    @Cap(type = CapType.ENERGY)
     private final GenericEnergyStorage energyStorage = new GenericEnergyStorage(this, true,
             Config.RADIATION_PURIFIER_MAX_ENERGY.get(), Config.RADIATION_PURIFIER_MAX_ENERGY.get());
 
-    @Cap(type = CapType.CONTAINER)
     private final Lazy<MenuProvider> screenHandler = Lazy.of(() -> new DefaultContainerProvider<GenericContainer>("Radiation Purifier")
             .containerSupplier(empty(Registration.RADIATION_PURIFIER_MENU, this))
             .energyHandler(() -> energyStorage)
@@ -44,22 +38,36 @@ public class RadiationPurifierControllerBlockEntity extends TickingTileEntity {
         super(Registration.RADIATION_PURIFIER_CONTROLLER_BLOCK_ENTITY.get(), pos, state);
     }
 
-    @Nonnull
-    @Override
-    public <T> LazyOptional<T> getCapability(@Nonnull Capability<T> capability, @Nullable Direction side) {
-        if (capability == ForgeCapabilities.ENERGY) {
-            Direction outward = getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
-            // Unsided access is used for persistence, GUIs, and read-only integrations such as The One Probe.
-            // Physical neighbors still receive the capability only from the controller's outward face.
-            if (side != null && side != outward) {
-                return LazyOptional.empty();
-            }
-        }
-        return super.getCapability(capability, side);
+    public MenuProvider getScreenHandler() {
+        return screenHandler.get();
     }
 
     public GenericEnergyStorage getEnergyStorage() {
         return energyStorage;
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.putLong("Energy", energyStorage.getEnergy());
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        energyStorage.setEnergy(tag.getLong("Energy"));
+    }
+
+    @Override
+    protected void applyImplicitComponents(DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        energyStorage.applyImplicitComponents(input.get(ITEM_ENERGY.get()));
+    }
+
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder builder) {
+        super.collectImplicitComponents(builder);
+        energyStorage.collectImplicitComponents(builder);
     }
 
     @Override
@@ -110,7 +118,7 @@ public class RadiationPurifierControllerBlockEntity extends TickingTileEntity {
 
         for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class, searchBox,
                 player -> player.distanceToSqr(center) <= radiusSquared)) {
-            player.addEffect(new MobEffectInstance(Registration.HAZARD_IMMUNITY.get(), effectDuration,
+            player.addEffect(new MobEffectInstance(Registration.HAZARD_IMMUNITY, effectDuration,
                     0, false, false, true));
         }
     }

@@ -1,13 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_comparator": {
+    "has_clock": {
       "conditions": {
         "items": [
           {
-            "items": [
-              "minecraft:comparator"
-            ]
+            "items": "minecraft:clock"
           }
         ]
       },
@@ -15,21 +13,20 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "hazardous:geiger_counter"
+        "recipe": "hazardous:dosimeter"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
   },
   "requirements": [
     [
-      "has_comparator",
-      "has_the_recipe"
+      "has_the_recipe",
+      "has_clock"
     ]
   ],
   "rewards": {
     "recipes": [
-      "hazardous:geiger_counter"
+      "hazardous:dosimeter"
     ]
-  },
-  "sends_telemetry_event": false
+  }
 }

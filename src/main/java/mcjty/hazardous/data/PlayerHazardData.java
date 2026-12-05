@@ -6,6 +6,7 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import mcjty.hazardous.Hazardous;
 import mcjty.hazardous.setup.TimedAttributeEffects;
+import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
@@ -24,12 +25,12 @@ public class PlayerHazardData {
 
     private final Map<ResourceLocation, Double> doses = new HashMap<>();
     private final Map<ResourceLocation, List<ResistancePillEffect>> resistancePills = new HashMap<>();
-    private final Map<Attribute, List<TimedAttributeEffect>> timedAttributes = new HashMap<>();
+    private final Map<Holder<Attribute>, List<TimedAttributeEffect>> timedAttributes = new HashMap<>();
 
     private static final Codec<Map<ResourceLocation, Double>> DOSE_CODEC = Codec.unboundedMap(ResourceLocation.CODEC, Codec.DOUBLE);
     private static final Codec<Map<ResourceLocation, List<ResistancePillEffect>>> RESISTANCE_PILLS_CODEC =
             Codec.unboundedMap(ResourceLocation.CODEC, ResistancePillEffect.CODEC.listOf());
-    private static final Codec<Map<Attribute, List<TimedAttributeEffect>>> TIMED_ATTRIBUTES_CODEC =
+    private static final Codec<Map<Holder<Attribute>, List<TimedAttributeEffect>>> TIMED_ATTRIBUTES_CODEC =
             Codec.unboundedMap(TimedAttributeEffects.ATTRIBUTE_CODEC, TimedAttributeEffect.CODEC.listOf());
 
     public double getDose(ResourceLocation hazardType) {
@@ -100,7 +101,7 @@ public class PlayerHazardData {
         return Set.copyOf(resistancePills.keySet());
     }
 
-    public boolean addTimedAttributeEffect(Attribute attribute, UUID uuid, String name, double amount, AttributeModifier.Operation operation, long expiresAt, long gameTime) {
+    public boolean addTimedAttributeEffect(Holder<Attribute> attribute, UUID uuid, String name, double amount, AttributeModifier.Operation operation, long expiresAt, long gameTime) {
         if (amount == 0.0 || expiresAt <= gameTime) {
             return false;
         }
@@ -111,13 +112,13 @@ public class PlayerHazardData {
         return true;
     }
 
-    public Set<Attribute> getTimedAttributeAttributes() {
+    public Set<Holder<Attribute>> getTimedAttributeAttributes() {
         return Set.copyOf(timedAttributes.keySet());
     }
 
     public Set<TimedAttributeKey> getTimedAttributeKeys() {
         Set<TimedAttributeKey> keys = new java.util.HashSet<>();
-        for (Map.Entry<Attribute, List<TimedAttributeEffect>> entry : timedAttributes.entrySet()) {
+        for (Map.Entry<Holder<Attribute>, List<TimedAttributeEffect>> entry : timedAttributes.entrySet()) {
             for (TimedAttributeEffect effect : entry.getValue()) {
                 keys.add(new TimedAttributeKey(entry.getKey(), effect.uuid()));
             }
@@ -127,9 +128,9 @@ public class PlayerHazardData {
 
     public Map<TimedAttributeKey, TimedAttributeModifier> getActiveTimedAttributeEffects(long gameTime) {
         Map<TimedAttributeKey, TimedAttributeModifier> activeEffects = new HashMap<>();
-        Iterator<Map.Entry<Attribute, List<TimedAttributeEffect>>> entryIterator = timedAttributes.entrySet().iterator();
+        Iterator<Map.Entry<Holder<Attribute>, List<TimedAttributeEffect>>> entryIterator = timedAttributes.entrySet().iterator();
         while (entryIterator.hasNext()) {
-            Map.Entry<Attribute, List<TimedAttributeEffect>> entry = entryIterator.next();
+            Map.Entry<Holder<Attribute>, List<TimedAttributeEffect>> entry = entryIterator.next();
             pruneExpiredTimedAttributeEffects(entry.getValue(), gameTime);
             if (entry.getValue().isEmpty()) {
                 entryIterator.remove();
@@ -243,7 +244,7 @@ public class PlayerHazardData {
     public record ResistancePillStatus(double amount, int stacks, long expiresAt) {
     }
 
-    public record TimedAttributeKey(Attribute attribute, UUID uuid) {
+    public record TimedAttributeKey(Holder<Attribute> attribute, UUID uuid) {
     }
 
     public record TimedAttributeModifier(UUID uuid, String name, double amount, AttributeModifier.Operation operation, long expiresAt) {

@@ -1,13 +1,13 @@
 package mcjty.hazardous.data.objects;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.util.ExtraCodecs;
 
 /** Activation logic; supports thresholds + scaling curves. */
 public sealed interface Trigger permits Trigger.Threshold, Trigger.Range, Trigger.Probability {
     // dispatch helpers
-    private static Codec<? extends Trigger> triggerCodec(String type) {
+    private static MapCodec<? extends Trigger> triggerCodec(String type) {
         return switch (type) {
             case "threshold" -> Trigger.Threshold.CODEC;
             case "range" -> Trigger.Range.CODEC;
@@ -16,7 +16,7 @@ public sealed interface Trigger permits Trigger.Threshold, Trigger.Range, Trigge
         };
     }
 
-    Codec<Trigger> CODEC = ExtraCodecs.lazyInitializedCodec(() -> Codec.STRING.dispatch(
+    Codec<Trigger> CODEC = Codec.lazyInitialized(() -> Codec.STRING.dispatch(
             "type",
             Trigger::triggerType,
             Trigger::triggerCodec
@@ -32,7 +32,7 @@ public sealed interface Trigger permits Trigger.Threshold, Trigger.Range, Trigge
 
     /** Fires when value >= min (optionally with hysteresis). */
     record Threshold(double min, double hysteresis) implements Trigger {
-        public static final Codec<Threshold> CODEC = RecordCodecBuilder.create(i -> i.group(
+        public static final MapCodec<Threshold> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Codec.DOUBLE.fieldOf("min").forGetter(Threshold::min),
                 Codec.DOUBLE.optionalFieldOf("hysteresis", 0.0).forGetter(Threshold::hysteresis)
         ).apply(i, Threshold::new));
@@ -55,7 +55,7 @@ public sealed interface Trigger permits Trigger.Threshold, Trigger.Range, Trigge
 
     /** Fires when min <= value <= max; can also provide a normalized t (0..1) to scale actions. */
     record Range(double min, double max) implements Trigger {
-        public static final Codec<Range> CODEC = RecordCodecBuilder.create(i -> i.group(
+        public static final MapCodec<Range> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Codec.DOUBLE.fieldOf("min").forGetter(Range::min),
                 Codec.DOUBLE.fieldOf("max").forGetter(Range::max)
         ).apply(i, Range::new));
@@ -84,7 +84,7 @@ public sealed interface Trigger permits Trigger.Threshold, Trigger.Range, Trigge
 
     /** Chance per evaluation; chance can be constant or derived from value via simple curve. */
     record Probability(Scaling scaling) implements Trigger {
-        public static final Codec<Probability> CODEC = RecordCodecBuilder.create(i -> i.group(
+        public static final MapCodec<Probability> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Scaling.CODEC.fieldOf("scaling").forGetter(Probability::scaling)
         ).apply(i, Probability::new));
 

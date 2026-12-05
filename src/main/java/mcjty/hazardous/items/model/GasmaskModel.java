@@ -16,7 +16,7 @@ import net.minecraft.world.entity.LivingEntity;
 
 public class GasmaskModel extends HumanoidModel<LivingEntity> {
 
-    public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(Hazardous.MODID, "gasmask"), "main");
+    public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(Hazardous.MODID, "gasmask"), "main");
 
     public GasmaskModel(ModelPart root) {
         super(root, RenderType::entityCutoutNoCull);

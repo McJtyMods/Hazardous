@@ -29,7 +29,7 @@ public class RadiationPurifierControllerBlock extends BaseBlock {
 
     public RadiationPurifierControllerBlock() {
         super(new BlockBuilder()
-                .properties(Properties.copy(Blocks.IRON_BLOCK).noOcclusion())
+                .properties(Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion())
                 .tileEntitySupplier(RadiationPurifierControllerBlockEntity::new));
         registerDefaultState(defaultBlockState()
                 .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH)

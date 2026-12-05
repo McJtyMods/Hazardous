@@ -18,7 +18,7 @@
     "gcg"
   ],
   "result": {
-    "item": "hazardous:filter"
-  },
-  "show_notification": true
+    "count": 1,
+    "id": "hazardous:filter"
+  }
 }

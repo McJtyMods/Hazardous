@@ -1,18 +1,29 @@
 package mcjty.hazardous.network;
 
+import mcjty.hazardous.Hazardous;
 import mcjty.hazardous.client.ClientItemEmissionData;
 import mcjty.hazardous.data.HazardManager.ItemEmissionRule;
 import mcjty.hazardous.data.objects.HazardSource.Association.Item.ItemStackPredicate;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.network.NetworkEvent;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Supplier;
 
-public record PacketSyncItemEmissionRules(List<ItemEmissionRule> rules) {
+public record PacketSyncItemEmissionRules(List<ItemEmissionRule> rules) implements CustomPacketPayload {
+
+    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(Hazardous.MODID, "item_emission_rules");
+
+    public static final Type<PacketSyncItemEmissionRules> TYPE = new Type<>(ID);
+    public static final StreamCodec<FriendlyByteBuf, PacketSyncItemEmissionRules> STREAM_CODEC =
+            StreamCodec.ofMember(PacketSyncItemEmissionRules::write, PacketSyncItemEmissionRules::create);
+
+    @Override
+    public Type<PacketSyncItemEmissionRules> type() {
+        return TYPE;
+    }
 
     public static PacketSyncItemEmissionRules create(FriendlyByteBuf buf) {
         return new PacketSyncItemEmissionRules(buf.readList(buffer -> new ItemEmissionRule(
@@ -27,11 +38,8 @@ public record PacketSyncItemEmissionRules(List<ItemEmissionRule> rules) {
         });
     }
 
-    public void handle(Supplier<NetworkEvent.Context> context) {
-        ClientPacketListener connection = Minecraft.getInstance().getConnection();
-        if (connection != null && connection.getConnection() == context.get().getNetworkManager()) {
-            ClientItemEmissionData.updateRules(rules);
-        }
+    public void handle() {
+        ClientItemEmissionData.updateRules(rules);
     }
 
     private static ItemStackPredicate readPredicate(FriendlyByteBuf buf) {

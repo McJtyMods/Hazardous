@@ -1,13 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_netherite": {
+    "has_charcoal": {
       "conditions": {
         "items": [
           {
-            "items": [
-              "minecraft:netherite_ingot"
-            ]
+            "items": "minecraft:charcoal"
           }
         ]
       },
@@ -15,21 +13,20 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "hazardous:radiation_purifier_base"
+        "recipe": "hazardous:filter"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
   },
   "requirements": [
     [
-      "has_netherite",
-      "has_the_recipe"
+      "has_the_recipe",
+      "has_charcoal"
     ]
   ],
   "rewards": {
     "recipes": [
-      "hazardous:radiation_purifier_base"
+      "hazardous:filter"
     ]
-  },
-  "sends_telemetry_event": false
+  }
 }

@@ -8,20 +8,19 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraftforge.client.event.RenderGuiOverlayEvent;
-import net.minecraftforge.client.event.ViewportEvent;
-import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
-import net.minecraftforge.event.TickEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
 
-import javax.annotation.Nullable;
 import java.util.EnumMap;
 import java.util.Iterator;
 import java.util.Map;
+import javax.annotation.Nullable;
 
 public class ClientFxManager {
 
-    private static final ResourceLocation BLUR_OVERLAY = new ResourceLocation(Hazardous.MODID, "textures/gui/blur.png");
-    private static final ResourceLocation BLUR_RADIAL_OVERLAY = new ResourceLocation(Hazardous.MODID, "textures/gui/blur_radial.png");
+    private static final ResourceLocation BLUR_OVERLAY = ResourceLocation.fromNamespaceAndPath(Hazardous.MODID, "textures/gui/blur.png");
+    private static final ResourceLocation BLUR_RADIAL_OVERLAY = ResourceLocation.fromNamespaceAndPath(Hazardous.MODID, "textures/gui/blur_radial.png");
     private static final int OVERLAY_TEXTURE_SIZE = 512;
     private static final int CLIENT_NAUSEA_DURATION = 5;
 
@@ -44,10 +43,7 @@ public class ClientFxManager {
         }
     }
 
-    public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) {
-            return;
-        }
+    public static void onClientTick(ClientTickEvent.Post event) {
         if (!ACTIVE.isEmpty()) {
             Iterator<Map.Entry<ClientFxId, ActiveFx>> it = ACTIVE.entrySet().iterator();
             while (it.hasNext()) {
@@ -90,10 +86,7 @@ public class ClientFxManager {
         }
     }
 
-    public static void onRenderOverlay(RenderGuiOverlayEvent.Post event) {
-        if (event.getOverlay() != VanillaGuiOverlay.BOSS_EVENT_PROGRESS.type()) {
-            return;
-        }
+    public static void onRenderOverlay(RenderGuiEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null || ACTIVE.isEmpty()) {
             return;

@@ -1,13 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_clock": {
+    "has_pills": {
       "conditions": {
         "items": [
           {
-            "items": [
-              "minecraft:clock"
-            ]
+            "items": "hazardous:pills"
           }
         ]
       },
@@ -15,21 +13,20 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "hazardous:dosimeter"
+        "recipe": "hazardous:resistance_pills"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
   },
   "requirements": [
     [
-      "has_clock",
-      "has_the_recipe"
+      "has_the_recipe",
+      "has_pills"
     ]
   ],
   "rewards": {
     "recipes": [
-      "hazardous:dosimeter"
+      "hazardous:resistance_pills"
     ]
-  },
-  "sends_telemetry_event": false
+  }
 }

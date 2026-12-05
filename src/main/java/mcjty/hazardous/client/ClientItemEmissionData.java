@@ -4,7 +4,7 @@ import mcjty.hazardous.data.HazardManager;
 import mcjty.hazardous.data.HazardManager.ItemEmissionRule;
 import mcjty.hazardous.data.HazardManager.TooltipEmission;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 
 import java.util.List;
 

@@ -15,7 +15,7 @@
     "ccc"
   ],
   "result": {
-    "item": "hazardous:pills"
-  },
-  "show_notification": true
+    "count": 1,
+    "id": "hazardous:pills"
+  }
 }

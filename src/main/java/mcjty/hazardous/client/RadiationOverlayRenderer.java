@@ -10,24 +10,23 @@ import mcjty.hazardous.setup.Registration;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.client.event.RenderGuiOverlayEvent;
-import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
 
 import java.util.*;
 
 public class RadiationOverlayRenderer {
 
-    private static final ResourceLocation GEIGER_UI = new ResourceLocation(Hazardous.MODID, "textures/gui/geiger_ui.png");
-    private static final ResourceLocation GEIGER_UI_POINTER = new ResourceLocation(Hazardous.MODID, "textures/gui/geiger_ui_pointer.png");
-    private static final ResourceLocation DOSIMETER_UI = new ResourceLocation(Hazardous.MODID, "textures/gui/dosimeter_ui.png");
-    private static final ResourceLocation DOSIMETER_UI_ICON = new ResourceLocation(Hazardous.MODID, "textures/gui/dosimeter_ui_icon.png");
+    private static final ResourceLocation GEIGER_UI = ResourceLocation.fromNamespaceAndPath(Hazardous.MODID, "textures/gui/geiger_ui.png");
+    private static final ResourceLocation GEIGER_UI_POINTER = ResourceLocation.fromNamespaceAndPath(Hazardous.MODID, "textures/gui/geiger_ui_pointer.png");
+    private static final ResourceLocation DOSIMETER_UI = ResourceLocation.fromNamespaceAndPath(Hazardous.MODID, "textures/gui/dosimeter_ui.png");
+    private static final ResourceLocation DOSIMETER_UI_ICON = ResourceLocation.fromNamespaceAndPath(Hazardous.MODID, "textures/gui/dosimeter_ui_icon.png");
 
     private static final int GEIGER_UI_TEX_W = 46;
     private static final int GEIGER_UI_TEX_H = 72;
@@ -71,10 +70,7 @@ public class RadiationOverlayRenderer {
     private static final float DIAL_CENTER_X_RATIO = 199.0f / 400.0f;
     private static final float DIAL_CENTER_Y_RATIO = 117.0f / 576.0f;
 
-    public static void onRender(RenderGuiOverlayEvent.Post event) {
-        if (event.getOverlay() != VanillaGuiOverlay.BOSS_EVENT_PROGRESS.type()) {
-            return;
-        }
+    public static void onRender(RenderGuiEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
         Player player = minecraft.player;
         if (player == null) {
@@ -92,7 +88,7 @@ public class RadiationOverlayRenderer {
         }
     }
 
-    private static void renderGeiger(RenderGuiOverlayEvent.Post event, Minecraft minecraft) {
+    private static void renderGeiger(RenderGuiEvent.Post event, Minecraft minecraft) {
         Optional<ResourceLocation> displayResource = Config.getGeigerDisplayHazardType();
         if (displayResource.isPresent()) {
             LocalPlayer player = minecraft.player;
@@ -149,7 +145,7 @@ public class RadiationOverlayRenderer {
         }
     }
 
-    private static void renderDosimeter(RenderGuiOverlayEvent.Post event, Minecraft minecraft) {
+    private static void renderDosimeter(RenderGuiEvent.Post event, Minecraft minecraft) {
         Map<ResourceLocation, Double> values = ClientData.getDoseValues();
         if (values == null || values.isEmpty()) {
             return;
@@ -199,7 +195,7 @@ public class RadiationOverlayRenderer {
         event.getGuiGraphics().pose().popPose();
     }
 
-    private static void renderResistancePills(RenderGuiOverlayEvent.Post event, Minecraft minecraft) {
+    private static void renderResistancePills(RenderGuiEvent.Post event, Minecraft minecraft) {
         Map<ResourceLocation, PlayerHazardData.ResistancePillStatus> values = ClientData.getResistancePillStatuses();
         if (values == null || values.isEmpty()) {
             return;
@@ -273,7 +269,7 @@ public class RadiationOverlayRenderer {
         graphics.pose().popPose();
     }
 
-    private static void renderDosimeterRadiationIcon(RenderGuiOverlayEvent.Post event, Minecraft minecraft, double dose) {
+    private static void renderDosimeterRadiationIcon(RenderGuiEvent.Post event, Minecraft minecraft, double dose) {
         HudShakeOffset shake = calculateDosimeterIconShake(minecraft, dose);
 
         event.getGuiGraphics().pose().pushPose();
@@ -282,7 +278,7 @@ public class RadiationOverlayRenderer {
         event.getGuiGraphics().pose().popPose();
     }
 
-    private static void renderDosimeterDoseText(RenderGuiOverlayEvent.Post event, Minecraft minecraft, double dose) {
+    private static void renderDosimeterDoseText(RenderGuiEvent.Post event, Minecraft minecraft, double dose) {
         String text = formatDosimeterDose(dose);
         float inverseScale = 1.0f / DOSIMETER_TEXT_SCALE;
         int drawX = Mth.floor(DOSIMETER_TEXT_X * inverseScale);
@@ -316,7 +312,7 @@ public class RadiationOverlayRenderer {
     }
 
     private static String getAttributeName(ResourceLocation attributeId) {
-        Attribute attribute = ForgeRegistries.ATTRIBUTES.getValue(attributeId);
+        Attribute attribute = BuiltInRegistries.ATTRIBUTE.get(attributeId);
         if (attribute == null) {
             return attributeId.toString();
         }
@@ -390,7 +386,7 @@ public class RadiationOverlayRenderer {
         float minAmplitude = maxAmplitude * POINTER_TWITCH_MIN_RATIO;
         float amplitude = Mth.lerp((float) Math.sqrt(intensity), minAmplitude, maxAmplitude);
         float speed = (float) Math.max(0.1, Config.GEIGER_NEEDLE_JITTER_SPEED.get());
-        float time = (minecraft.player.tickCount + minecraft.getFrameTime()) * speed;
+        float time = (minecraft.player.tickCount + minecraft.getTimer().getGameTimeDeltaPartialTick(false)) * speed;
 
         // Blend two waves so the motion reads as a subtle Geiger flutter instead of a smooth pendulum.
         float waveA = Mth.sin(time * 0.95f);
@@ -433,7 +429,7 @@ public class RadiationOverlayRenderer {
         }
 
         float speed = (float) Math.max(0.1, Config.DOSIMETER_ICON_SHAKE_SPEED.get());
-        float time = (minecraft.player.tickCount + minecraft.getFrameTime()) * speed;
+        float time = (minecraft.player.tickCount + minecraft.getTimer().getGameTimeDeltaPartialTick(false)) * speed;
 
         // Blend a couple of frequencies so the icon vibrates gently instead of orbiting in a perfect loop.
         float waveX = (Mth.sin(time * 0.93f) * 0.7f) + (Mth.sin(time * 2.41f + 0.6f) * 0.3f);

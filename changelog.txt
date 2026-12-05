@@ -1,3 +1,6 @@
+1.21-2.0.0:
+- Port Hazardous to Minecraft 1.21.1 on NeoForge.
+
 1.20-1.0.4:
 - Fixed tooltips flickering while items charge or their data changes.
 

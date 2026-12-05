@@ -1,13 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_charcoal": {
+    "has_nether_star": {
       "conditions": {
         "items": [
           {
-            "items": [
-              "minecraft:charcoal"
-            ]
+            "items": "minecraft:nether_star"
           }
         ]
       },
@@ -15,21 +13,20 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "hazardous:filter"
+        "recipe": "hazardous:radiation_purifier_controller"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
   },
   "requirements": [
     [
-      "has_charcoal",
-      "has_the_recipe"
+      "has_the_recipe",
+      "has_nether_star"
     ]
   ],
   "rewards": {
     "recipes": [
-      "hazardous:filter"
+      "hazardous:radiation_purifier_controller"
     ]
-  },
-  "sends_telemetry_event": false
+  }
 }

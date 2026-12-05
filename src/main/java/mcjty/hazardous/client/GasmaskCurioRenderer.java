@@ -37,13 +37,9 @@ public class GasmaskCurioRenderer implements ICurioRenderer {
 
         model.renderToBuffer(
                 poseStack,
-                ItemRenderer.getArmorFoilBuffer(renderTypeBuffer, RenderType.armorCutoutNoCull(GasmaskRenderHelper.TEXTURE), false, stack.hasFoil()),
+                ItemRenderer.getArmorFoilBuffer(renderTypeBuffer, RenderType.armorCutoutNoCull(GasmaskRenderHelper.TEXTURE), stack.hasFoil()),
                 light,
-                OverlayTexture.NO_OVERLAY,
-                1.0F,
-                1.0F,
-                1.0F,
-                1.0F
+                OverlayTexture.NO_OVERLAY
         );
     }
 }

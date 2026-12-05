@@ -11,6 +11,7 @@ import mcjty.hazardous.setup.HazardAttributes;
 import mcjty.lib.varia.Tools;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -49,7 +50,7 @@ public class CommandResistances implements Command<CommandSourceStack> {
                 continue;
             }
 
-            Attribute attribute = HazardAttributes.resolveResistanceAttribute(hazardTypeId, type);
+            Holder<Attribute> attribute = HazardAttributes.resolveResistanceAttribute(hazardTypeId, type);
             if (attribute == null) {
                 source.sendSuccess(() -> Component.literal("- " + hazardTypeId + " -> " + attributeId + ": missing"), false);
                 continue;

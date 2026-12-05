@@ -8,7 +8,7 @@ import net.minecraft.world.item.Item;
 
 public final class HazardousTags {
 
-    public static final TagKey<Item> PROTECTIVE_ARMOR = TagKey.create(Registries.ITEM, new ResourceLocation(Hazardous.MODID, "protective_armor"));
+    public static final TagKey<Item> PROTECTIVE_ARMOR = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(Hazardous.MODID, "protective_armor"));
 
     private HazardousTags() {
     }

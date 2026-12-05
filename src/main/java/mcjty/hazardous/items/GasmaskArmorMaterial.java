@@ -1,58 +1,21 @@
 package mcjty.hazardous.items;
 
 import mcjty.hazardous.Hazardous;
-import mcjty.lib.items.GenericArmorMaterial;
-import net.minecraft.sounds.SoundEvent;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.crafting.Ingredient;
 
-public class GasmaskArmorMaterial implements GenericArmorMaterial {
+import java.util.List;
+import java.util.Map;
 
-    public static final GasmaskArmorMaterial INSTANCE = new GasmaskArmorMaterial();
+public class GasmaskArmorMaterial {
 
-    private static final int HELMET_DURABILITY = 800;
+    public static final int DURABILITY = 800;
 
-    private GasmaskArmorMaterial() {
-    }
-
-    @Override
-    public int getDurabilityForType(EquipmentSlot slot) {
-        return slot == EquipmentSlot.HEAD ? HELMET_DURABILITY : 0;
-    }
-
-    @Override
-    public int getDefenseForType(EquipmentSlot slot) {
-        return slot == EquipmentSlot.HEAD ? 1 : 0;
-    }
-
-    @Override
-    public int getEnchantmentValue() {
-        return 5;
-    }
-
-    @Override
-    public SoundEvent getEquipSound() {
-        return SoundEvents.ARMOR_EQUIP_LEATHER;
-    }
-
-    @Override
-    public Ingredient getRepairIngredient() {
-        return Ingredient.EMPTY;
-    }
-
-    @Override
-    public String getName() {
-        return Hazardous.MODID + ":gasmask";
-    }
-
-    @Override
-    public float getToughness() {
-        return 0.0f;
-    }
-
-    @Override
-    public float getKnockbackResistance() {
-        return 0.0f;
+    public static ArmorMaterial create() {
+        return new ArmorMaterial(Map.of(ArmorItem.Type.HELMET, 1), 5, SoundEvents.ARMOR_EQUIP_LEATHER,
+                () -> Ingredient.EMPTY, List.of(new ArmorMaterial.Layer(ResourceLocation.fromNamespaceAndPath(Hazardous.MODID, "gasmask"))), 0.0f, 0.0f);
     }
 }

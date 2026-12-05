@@ -3,30 +3,31 @@ package mcjty.hazardous.setup;
 import mcjty.hazardous.Hazardous;
 import mcjty.hazardous.data.DefaultHazardTypes;
 import mcjty.hazardous.data.objects.HazardType;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.RangedAttribute;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.event.entity.EntityAttributeModificationEvent;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
-import javax.annotation.Nullable;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import javax.annotation.Nullable;
 
 public class HazardAttributes {
 
     private static final double MIN_RESISTANCE = 0.0;
     private static final double MAX_RESISTANCE = 1.0;
 
-    public static final DeferredRegister<Attribute> ATTRIBUTES = DeferredRegister.create(ForgeRegistries.ATTRIBUTES, Hazardous.MODID);
-    private static final Map<ResourceLocation, RegistryObject<Attribute>> DEFAULT_RESISTANCE_ATTRIBUTES = new LinkedHashMap<>();
+    public static final DeferredRegister<Attribute> ATTRIBUTES = DeferredRegister.create(BuiltInRegistries.ATTRIBUTE, Hazardous.MODID);
+    private static final Map<ResourceLocation, DeferredHolder<Attribute, Attribute>> DEFAULT_RESISTANCE_ATTRIBUTES = new LinkedHashMap<>();
 
     static {
         for (ResourceLocation hazardTypeId : DefaultHazardTypes.DEFAULT_HAZARD_TYPES.keySet()) {
@@ -47,8 +48,8 @@ public class HazardAttributes {
     }
 
     public static void onEntityAttributeModification(EntityAttributeModificationEvent event) {
-        for (RegistryObject<Attribute> attribute : DEFAULT_RESISTANCE_ATTRIBUTES.values()) {
-            event.add(EntityType.PLAYER, attribute.get());
+        for (DeferredHolder<Attribute, Attribute> attribute : DEFAULT_RESISTANCE_ATTRIBUTES.values()) {
+            event.add(EntityType.PLAYER, attribute);
         }
     }
 
@@ -56,7 +57,7 @@ public class HazardAttributes {
         if (exposure <= 0.0) {
             return 0.0;
         }
-        Attribute attribute = resolveResistanceAttribute(hazardTypeId, hazardType);
+        Holder<Attribute> attribute = resolveResistanceAttribute(hazardTypeId, hazardType);
         if (attribute == null) {
             return exposure;
         }
@@ -68,26 +69,26 @@ public class HazardAttributes {
     }
 
     @Nullable
-    public static Attribute resolveResistanceAttribute(ResourceLocation hazardTypeId, HazardType hazardType) {
+    public static Holder<Attribute> resolveResistanceAttribute(ResourceLocation hazardTypeId, HazardType hazardType) {
         ResourceLocation attributeId = resolveResistanceAttributeId(hazardTypeId, hazardType);
         if (attributeId == null) {
             return null;
         }
-        return ForgeRegistries.ATTRIBUTES.getValue(attributeId);
+        return BuiltInRegistries.ATTRIBUTE.getHolder(attributeId).orElse(null);
     }
 
     @Nullable
     public static ResourceLocation resolveResistanceAttributeId(ResourceLocation hazardTypeId, HazardType hazardType) {
         ResourceLocation attributeId = hazardType.resistanceAttribute();
         if (attributeId == null) {
-            RegistryObject<Attribute> attribute = DEFAULT_RESISTANCE_ATTRIBUTES.get(hazardTypeId);
+            DeferredHolder<Attribute, Attribute> attribute = DEFAULT_RESISTANCE_ATTRIBUTES.get(hazardTypeId);
             return attribute == null ? null : attribute.getId();
         }
         return attributeId;
     }
 
     public static ResourceLocation getDefaultResistanceAttributeId(ResourceLocation hazardTypeId) {
-        return new ResourceLocation(Hazardous.MODID, hazardTypeId.getPath() + "_resistance");
+        return ResourceLocation.fromNamespaceAndPath(Hazardous.MODID, hazardTypeId.getPath() + "_resistance");
     }
 
     public static Collection<ResourceLocation> getBuiltInHazardTypesWithResistanceAttributes() {

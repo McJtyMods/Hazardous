@@ -2,8 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "M": {
-      "item": "minecraft:iron_block"
+    "C": {
+      "item": "minecraft:comparator"
     },
     "N": {
       "item": "minecraft:netherite_ingot"
@@ -11,17 +11,20 @@
     "O": {
       "item": "minecraft:obsidian"
     },
+    "S": {
+      "item": "minecraft:nether_star"
+    },
     "X": {
       "item": "minecraft:diamond_block"
     }
   },
   "pattern": [
-    "ONO",
-    "XMX",
-    "OOO"
+    "NXN",
+    "CSC",
+    "OXO"
   ],
   "result": {
-    "item": "hazardous:radiation_purifier_base"
-  },
-  "show_notification": true
+    "count": 1,
+    "id": "hazardous:radiation_purifier_controller"
+  }
 }
