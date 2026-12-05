@@ -16,7 +16,7 @@ public class CommandResetDose {
 
     public static ArgumentBuilder<CommandSourceStack, ?> register(CommandDispatcher<CommandSourceStack> dispatcher) {
         return Commands.literal("resetdose")
-                .requires(cs -> cs.hasPermission(1))
+                .requires(Commands.hasPermission(Commands.LEVEL_MODERATORS))
                 .executes(CommandResetDose::runSelf)
                 .then(Commands.argument("player", EntityArgument.player())
                         .executes(CommandResetDose::runOther));
@@ -42,7 +42,7 @@ public class CommandResetDose {
         if (source.getEntity() == player) {
             source.sendSuccess(() -> Component.translatable("command.hazardous.resetdose.global"), false);
         } else {
-            source.sendSuccess(() -> Component.translatable("command.hazardous.resetdose.player", player.getGameProfile().getName()), false);
+            source.sendSuccess(() -> Component.translatable("command.hazardous.resetdose.player", player.getGameProfile().name()), false);
         }
     }
 }

@@ -2,28 +2,24 @@ package mcjty.hazardous.client;
 
 import mcjty.hazardous.Hazardous;
 import mcjty.hazardous.data.objects.ClientFxId;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
-import net.minecraftforge.client.event.RenderGuiOverlayEvent;
-import net.minecraftforge.client.event.ViewportEvent;
-import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
-import net.minecraftforge.event.TickEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
 
-import javax.annotation.Nullable;
 import java.util.EnumMap;
 import java.util.Iterator;
 import java.util.Map;
 
 public class ClientFxManager {
 
-    private static final ResourceLocation BLUR_OVERLAY = new ResourceLocation(Hazardous.MODID, "textures/gui/blur.png");
-    private static final ResourceLocation BLUR_RADIAL_OVERLAY = new ResourceLocation(Hazardous.MODID, "textures/gui/blur_radial.png");
+    private static final Identifier BLUR_OVERLAY = Identifier.fromNamespaceAndPath(Hazardous.MODID, "textures/gui/blur.png");
+    private static final Identifier BLUR_RADIAL_OVERLAY = Identifier.fromNamespaceAndPath(Hazardous.MODID, "textures/gui/blur_radial.png");
     private static final int OVERLAY_TEXTURE_SIZE = 512;
-    private static final int CLIENT_NAUSEA_DURATION = 5;
 
     private static final Map<ClientFxId, ActiveFx> ACTIVE = new EnumMap<>(ClientFxId.class);
 
@@ -44,10 +40,7 @@ public class ClientFxManager {
         }
     }
 
-    public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) {
-            return;
-        }
+    public static void onClientTick(ClientTickEvent.Post event) {
         if (!ACTIVE.isEmpty()) {
             Iterator<Map.Entry<ClientFxId, ActiveFx>> it = ACTIVE.entrySet().iterator();
             while (it.hasNext()) {
@@ -57,7 +50,6 @@ public class ClientFxManager {
                 }
             }
         }
-        applyNauseaFx();
     }
 
     public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
@@ -90,17 +82,13 @@ public class ClientFxManager {
         }
     }
 
-    public static void onRenderOverlay(RenderGuiOverlayEvent.Post event) {
-        if (event.getOverlay() != VanillaGuiOverlay.BOSS_EVENT_PROGRESS.type()) {
-            return;
-        }
+    public static void onRenderOverlay(GuiGraphicsExtractor graphics, DeltaTracker delta) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null || ACTIVE.isEmpty()) {
             return;
         }
         int width = minecraft.getWindow().getGuiScaledWidth();
         int height = minecraft.getWindow().getGuiScaledHeight();
-        var graphics = event.getGuiGraphics();
 
         float darken = getCurrentIntensity(ClientFxId.DARKEN);
         if (darken > 0.0f) {
@@ -127,49 +115,17 @@ public class ClientFxManager {
         return (float) fx.currentIntensity();
     }
 
-    private static void renderOverlayTexture(net.minecraft.client.gui.GuiGraphics graphics, int width, int height, ResourceLocation texture, float intensity, float maxAlpha) {
+    private static void renderOverlayTexture(GuiGraphicsExtractor graphics, int width, int height, Identifier texture, float intensity, float maxAlpha) {
         if (intensity <= 0.0f || maxAlpha <= 0.0f) {
             return;
         }
         float alpha = Mth.clamp(intensity * maxAlpha, 0.0f, maxAlpha);
-        graphics.setColor(1.0f, 1.0f, 1.0f, alpha);
-        graphics.blit(texture, 0, 0, 0.0f, 0.0f, width, height, OVERLAY_TEXTURE_SIZE, OVERLAY_TEXTURE_SIZE);
-        graphics.setColor(1.0f, 1.0f, 1.0f, 1.0f);
+        int color = ((int) (alpha * 255) << 24) | 0xFFFFFF;
+        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, 0, 0, 0.0f, 0.0f, width, height, OVERLAY_TEXTURE_SIZE, OVERLAY_TEXTURE_SIZE, color);
     }
 
-    private static void applyNauseaFx() {
-        Minecraft minecraft = Minecraft.getInstance();
-        LocalPlayer localPlayer = minecraft.player;
-        if (localPlayer == null || minecraft.isPaused()) {
-            return;
-        }
-        float nausea = getCurrentIntensity(ClientFxId.NAUSEA);
-        MobEffectInstance confusion = localPlayer.getEffect(MobEffects.CONFUSION);
-        boolean injectedConfusion = isInjectedClientConfusion(confusion);
-
-        if (nausea <= 0.0f) {
-            if (injectedConfusion) {
-                localPlayer.spinningEffectIntensity = 0.0f;
-                localPlayer.oSpinningEffectIntensity = 0.0f;
-            }
-            return;
-        }
-
-        if (confusion == null || injectedConfusion) {
-            localPlayer.addEffect(new MobEffectInstance(MobEffects.CONFUSION, CLIENT_NAUSEA_DURATION, 0, false, false, false));
-        }
-
-        float appliedNausea = Math.max(nausea, Math.max(localPlayer.spinningEffectIntensity, localPlayer.oSpinningEffectIntensity));
-        localPlayer.spinningEffectIntensity = appliedNausea;
-        localPlayer.oSpinningEffectIntensity = appliedNausea;
-    }
-
-    private static boolean isInjectedClientConfusion(@Nullable MobEffectInstance effect) {
-        return effect != null
-                && effect.endsWithin(CLIENT_NAUSEA_DURATION)
-                && !effect.isAmbient()
-                && !effect.isVisible()
-                && !effect.showIcon();
+    public static float getNauseaIntensity() {
+        return getCurrentIntensity(ClientFxId.NAUSEA);
     }
 
     private static class ActiveFx {

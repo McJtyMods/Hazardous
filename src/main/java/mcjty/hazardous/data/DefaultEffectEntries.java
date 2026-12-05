@@ -6,15 +6,15 @@ import mcjty.hazardous.data.objects.ClientFxId;
 import mcjty.hazardous.data.objects.EffectEntry;
 import mcjty.hazardous.data.objects.Scaling;
 import mcjty.hazardous.data.objects.Trigger;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffect;
-import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.Map;
-import java.util.Objects;
 
 /**
  * Some example effect entries used for datagen. These are generic and meant to
@@ -22,9 +22,9 @@ import java.util.Objects;
  */
 public class DefaultEffectEntries {
 
-    public static final Map<ResourceLocation, EffectEntry> DEFAULT_EFFECT_ENTRIES = Map.of(
+    public static final Map<Identifier, EffectEntry> DEFAULT_EFFECT_ENTRIES = Map.of(
             // Mild weakness when solar burn is noticeable
-            new ResourceLocation(Hazardous.MODID, "solar_weakness"),
+            Identifier.fromNamespaceAndPath(Hazardous.MODID, "solar_weakness"),
             new EffectEntry(
                     new Trigger.Threshold(0.05, 0.01),
                     new Action.Potion(
@@ -39,7 +39,7 @@ public class DefaultEffectEntries {
             ),
 
             // Set player on fire a bit when solar burn is strong
-            new ResourceLocation(Hazardous.MODID, "solar_ignite"),
+            Identifier.fromNamespaceAndPath(Hazardous.MODID, "solar_ignite"),
             new EffectEntry(
                     new Trigger.Threshold(0.2, 0.02),
                     new Action.Fire(
@@ -49,7 +49,7 @@ public class DefaultEffectEntries {
             ),
 
             // Solar burn can temporarily darken vision
-            new ResourceLocation(Hazardous.MODID, "solar_darken"),
+            Identifier.fromNamespaceAndPath(Hazardous.MODID, "solar_darken"),
             new EffectEntry(
                     new Trigger.Threshold(0.12, 0.01),
                     new Action.ClientFx(
@@ -60,7 +60,7 @@ public class DefaultEffectEntries {
             ),
 
             // Radiation causes magic damage scaling with intensity
-            new ResourceLocation(Hazardous.MODID, "radiation_damage"),
+            Identifier.fromNamespaceAndPath(Hazardous.MODID, "radiation_damage"),
             new EffectEntry(
                     new Trigger.Range(0.10, 1.0),
                     new Action.Damage(
@@ -71,7 +71,7 @@ public class DefaultEffectEntries {
             ),
 
             // Intense radiation can shake the camera
-            new ResourceLocation(Hazardous.MODID, "radiation_shake"),
+            Identifier.fromNamespaceAndPath(Hazardous.MODID, "radiation_shake"),
             new EffectEntry(
                     new Trigger.Threshold(0.30, 0.02),
                     new Action.ClientFx(
@@ -82,7 +82,7 @@ public class DefaultEffectEntries {
             ),
 
             // Intense radiation can warp player vision
-            new ResourceLocation(Hazardous.MODID, "radiation_warp"),
+            Identifier.fromNamespaceAndPath(Hazardous.MODID, "radiation_warp"),
             new EffectEntry(
                     new Trigger.Threshold(0.45, 0.02),
                     new Action.ClientFx(
@@ -93,7 +93,7 @@ public class DefaultEffectEntries {
             ),
 
             // Heat haze around lava can blur vision
-            new ResourceLocation(Hazardous.MODID, "lava_blur"),
+            Identifier.fromNamespaceAndPath(Hazardous.MODID, "lava_blur"),
             new EffectEntry(
                     new Trigger.Threshold(0.25, 0.03),
                     new Action.ClientFx(
@@ -104,7 +104,7 @@ public class DefaultEffectEntries {
             ),
 
             // Fire damage near lava
-            new ResourceLocation(Hazardous.MODID, "lava_fire_damage"),
+            Identifier.fromNamespaceAndPath(Hazardous.MODID, "lava_fire_damage"),
             new EffectEntry(
                     new Trigger.Range(0.10, 1.0),
                     new Action.Damage(
@@ -115,11 +115,11 @@ public class DefaultEffectEntries {
             )
     );
 
-    private static MobEffect effect(String namespace, String path) {
-        return Objects.requireNonNull(ForgeRegistries.MOB_EFFECTS.getValue(new ResourceLocation(namespace, path)));
+    private static Holder<MobEffect> effect(String namespace, String path) {
+        return BuiltInRegistries.MOB_EFFECT.get(Identifier.fromNamespaceAndPath(namespace, path)).orElseThrow();
     }
 
     private static ResourceKey<DamageType> damageType(String namespace, String path) {
-        return ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(namespace, path));
+        return ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(namespace, path));
     }
 }

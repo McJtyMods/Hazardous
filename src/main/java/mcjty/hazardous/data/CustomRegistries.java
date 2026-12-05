@@ -7,30 +7,23 @@ import mcjty.hazardous.data.objects.HazardType;
 import mcjty.hazardous.setup.HazardAttributes;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.event.OnDatapackSyncEvent;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.registries.DataPackRegistryEvent;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+import net.neoforged.neoforge.registries.DataPackRegistryEvent;
 
 import java.util.Map;
 import java.util.stream.Collectors;
 
 public class CustomRegistries {
 
-    public static final ResourceKey<Registry<HazardType>> HAZARD_TYPE_REGISTRY_KEY = ResourceKey.createRegistryKey(new ResourceLocation(Hazardous.MODID, "hazardtypes"));
-    public static final DeferredRegister<HazardType> HAZARD_TYPE_DEFERRED_REGISTER = DeferredRegister.create(HAZARD_TYPE_REGISTRY_KEY, Hazardous.MODID);
-    public static final ResourceKey<Registry<HazardSource>> HAZARD_SOURCE_REGISTRY_KEY = ResourceKey.createRegistryKey(new ResourceLocation(Hazardous.MODID, "hazardsources"));
-    public static final DeferredRegister<HazardSource> HAZARD_SOURCE_DEFERRED_REGISTER = DeferredRegister.create(HAZARD_SOURCE_REGISTRY_KEY, Hazardous.MODID);
-    public static final ResourceKey<Registry<EffectEntry>> EFFECT_ENTRY_REGISTRY_KEY = ResourceKey.createRegistryKey(new ResourceLocation(Hazardous.MODID, "effectentries"));
-    public static final DeferredRegister<EffectEntry> EFFECT_ENTRY_DEFERRED_REGISTER = DeferredRegister.create(EFFECT_ENTRY_REGISTRY_KEY, Hazardous.MODID);
+    public static final ResourceKey<Registry<HazardType>> HAZARD_TYPE_REGISTRY_KEY = ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath(Hazardous.MODID, "hazardtypes"));
+    public static final ResourceKey<Registry<HazardSource>> HAZARD_SOURCE_REGISTRY_KEY = ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath(Hazardous.MODID, "hazardsources"));
+    public static final ResourceKey<Registry<EffectEntry>> EFFECT_ENTRY_REGISTRY_KEY = ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath(Hazardous.MODID, "effectentries"));
 
     public static void init(IEventBus bus) {
-        HAZARD_TYPE_DEFERRED_REGISTER.register(bus);
-        HAZARD_SOURCE_DEFERRED_REGISTER.register(bus);
-        EFFECT_ENTRY_DEFERRED_REGISTER.register(bus);
         bus.addListener((DataPackRegistryEvent.NewRegistry event) -> {
             event.dataPackRegistry(HAZARD_TYPE_REGISTRY_KEY, HazardType.CODEC);
             event.dataPackRegistry(HAZARD_SOURCE_REGISTRY_KEY, HazardSource.CODEC);
@@ -38,10 +31,10 @@ public class CustomRegistries {
         });
     }
 
-    public static void validateSources(Map<ResourceLocation, HazardType> hazardTypes,
-                                Map<ResourceLocation, HazardSource> sources) {
-        for (Map.Entry<ResourceLocation, HazardSource> entry : sources.entrySet()) {
-            ResourceLocation sourceId = entry.getKey();
+    public static void validateSources(Map<Identifier, HazardType> hazardTypes,
+                                Map<Identifier, HazardSource> sources) {
+        for (Map.Entry<Identifier, HazardSource> entry : sources.entrySet()) {
+            Identifier sourceId = entry.getKey();
             HazardSource s = entry.getValue();
             HazardType type = hazardTypes.get(s.hazardType());
             if (type == null) {
@@ -74,15 +67,15 @@ public class CustomRegistries {
         }
     }
 
-    public static void validateHazardTypes(Map<ResourceLocation, HazardType> hazardTypes) {
-        for (Map.Entry<ResourceLocation, HazardType> entry : hazardTypes.entrySet()) {
-            ResourceLocation hazardTypeId = entry.getKey();
+    public static void validateHazardTypes(Map<Identifier, HazardType> hazardTypes) {
+        for (Map.Entry<Identifier, HazardType> entry : hazardTypes.entrySet()) {
+            Identifier hazardTypeId = entry.getKey();
             HazardType hazardType = entry.getValue();
-            ResourceLocation attributeId = hazardType.resistanceAttribute();
+            Identifier attributeId = hazardType.resistanceAttribute();
             if (attributeId == null && HazardAttributes.getBuiltInHazardTypesWithResistanceAttributes().contains(hazardTypeId)) {
                 attributeId = HazardAttributes.getDefaultResistanceAttributeId(hazardTypeId);
             }
-            if (attributeId != null && !ForgeRegistries.ATTRIBUTES.containsKey(attributeId)) {
+            if (attributeId != null && !BuiltInRegistries.ATTRIBUTE.containsKey(attributeId)) {
                 Hazardous.LOGGER.error("HazardType '{}' refers to missing resistance attribute '{}'", hazardTypeId, attributeId);
                 throw new RuntimeException("HazardType '" + hazardTypeId + "' refers to missing resistance attribute '" + attributeId + "'!");
             }
@@ -95,15 +88,15 @@ public class CustomRegistries {
         }
 
         RegistryAccess access = event.getPlayerList().getServer().registryAccess();
-        Registry<HazardType> hazardTypes = access.registryOrThrow(HAZARD_TYPE_REGISTRY_KEY);
-        Registry<HazardSource> hazardSources = access.registryOrThrow(HAZARD_SOURCE_REGISTRY_KEY);
+        Registry<HazardType> hazardTypes = access.lookupOrThrow(HAZARD_TYPE_REGISTRY_KEY);
+        Registry<HazardSource> hazardSources = access.lookupOrThrow(HAZARD_SOURCE_REGISTRY_KEY);
 
-        Map<ResourceLocation, HazardType> hazardTypeMap = hazardTypes.entrySet()
+        Map<Identifier, HazardType> hazardTypeMap = hazardTypes.entrySet()
                 .stream()
-                .collect(Collectors.toMap(entry -> entry.getKey().location(), Map.Entry::getValue));
-        Map<ResourceLocation, HazardSource> sources = hazardSources.entrySet()
+                .collect(Collectors.toMap(entry -> entry.getKey().identifier(), Map.Entry::getValue));
+        Map<Identifier, HazardSource> sources = hazardSources.entrySet()
                 .stream()
-                .collect(Collectors.toMap(entry -> entry.getKey().location(), Map.Entry::getValue));
+                .collect(Collectors.toMap(entry -> entry.getKey().identifier(), Map.Entry::getValue));
 
         validateHazardTypes(hazardTypeMap);
         validateSources(hazardTypeMap, sources);

@@ -2,16 +2,18 @@ package mcjty.hazardous.data.objects;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import mcjty.hazardous.network.PacketClientFx;
 import mcjty.hazardous.data.PlayerHazardDataDispatcher;
+import mcjty.hazardous.network.PacketClientFx;
 import mcjty.hazardous.setup.Messages;
 import mcjty.hazardous.setup.TimedAttributeEffects;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
@@ -19,22 +21,21 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.UUID;
 
 /** What happens when the trigger fires */
 public sealed interface Action permits Action.Potion, Action.Damage, Action.Fire, Action.Attribute, Action.ClientFx {
-    Codec<MobEffect> MOB_EFFECT_CODEC = ResourceLocation.CODEC.comapFlatMap(
+    Codec<Holder<MobEffect>> MOB_EFFECT_CODEC = Identifier.CODEC.comapFlatMap(
             Action::decodeMobEffect,
             Action::encodeMobEffect
     );
-    Codec<ResourceKey<DamageType>> DAMAGE_TYPE_KEY_CODEC = ResourceLocation.CODEC.xmap(
+    Codec<ResourceKey<DamageType>> DAMAGE_TYPE_KEY_CODEC = Identifier.CODEC.xmap(
             id -> ResourceKey.create(Registries.DAMAGE_TYPE, id),
-            ResourceKey::location
+            ResourceKey::identifier
     );
 
-    private static Codec<? extends Action> actionCodec(String type) {
+    private static MapCodec<? extends Action> actionCodec(String type) {
         return switch (type) {
             case "potion" -> Action.Potion.CODEC;
             case "damage" -> Action.Damage.CODEC;
@@ -45,7 +46,7 @@ public sealed interface Action permits Action.Potion, Action.Damage, Action.Fire
         };
     }
 
-    Codec<Action> CODEC = ExtraCodecs.lazyInitializedCodec(() -> Codec.STRING.dispatch(
+    Codec<Action> CODEC = Codec.lazyInitialized(() -> Codec.STRING.dispatch(
             "type",
             Action::actionType,
             Action::actionCodec
@@ -57,7 +58,7 @@ public sealed interface Action permits Action.Potion, Action.Damage, Action.Fire
 
     /** Apply a MobEffectInstance (vanilla potion effect) */
     record Potion(
-            MobEffect effect,
+            Holder<MobEffect> effect,
             int durationTicks,
             int amplifier,
             boolean ambient,
@@ -65,7 +66,7 @@ public sealed interface Action permits Action.Potion, Action.Damage, Action.Fire
             boolean showIcon,
             Scaling intensityToAmplifier // optional scaling hook
     ) implements Action {
-        public static final Codec<Potion> CODEC = RecordCodecBuilder.create(i -> i.group(
+        public static final MapCodec<Potion> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 MOB_EFFECT_CODEC.fieldOf("effect").forGetter(Potion::effect),
                 Codec.INT.fieldOf("durationTicks").forGetter(Potion::durationTicks),
                 Codec.INT.fieldOf("amplifier").forGetter(Potion::amplifier),
@@ -97,7 +98,7 @@ public sealed interface Action permits Action.Potion, Action.Damage, Action.Fire
             double amount,
             Scaling scaleAmount // scale with intensity/dose
     ) implements Action {
-        public static final Codec<Damage> CODEC = RecordCodecBuilder.create(i -> i.group(
+        public static final MapCodec<Damage> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 DAMAGE_TYPE_KEY_CODEC.fieldOf("damageType").forGetter(Damage::damageType),
                 Codec.DOUBLE.fieldOf("amount").forGetter(Damage::amount),
                 Scaling.CODEC.optionalFieldOf("scaleAmount", new Scaling.Constant(1.0)).forGetter(Damage::scaleAmount)
@@ -114,17 +115,19 @@ public sealed interface Action permits Action.Potion, Action.Damage, Action.Fire
             double scaled = amount() * scaleAmount().eval(value) * factor;
             float amt = (float) Math.max(0.0, scaled);
             if (amt <= 0f) return;
-            var damageTypeRegistry = player.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE);
+            var damageTypeRegistry = player.level().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE);
             if (!damageTypeRegistry.containsKey(damageType())) {
                 return;
             }
-            player.hurt(new DamageSource(damageTypeRegistry.getHolderOrThrow(damageType())), amt);
+            if (player instanceof ServerPlayer serverPlayer) {
+                serverPlayer.hurtServer(serverPlayer.level(), new DamageSource(damageTypeRegistry.getOrThrow(damageType())), amt);
+            }
         }
     }
 
     /** Ignite the entity for some seconds. */
     record Fire(int seconds, Scaling scaleSeconds) implements Action {
-        public static final Codec<Fire> CODEC = RecordCodecBuilder.create(i -> i.group(
+        public static final MapCodec<Fire> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Codec.INT.fieldOf("seconds").forGetter(Fire::seconds),
                 Scaling.CODEC.optionalFieldOf("scaleSeconds", new Scaling.Constant(1.0)).forGetter(Fire::scaleSeconds)
         ).apply(i, Fire::new));
@@ -139,13 +142,13 @@ public sealed interface Action permits Action.Potion, Action.Damage, Action.Fire
             if (factor <= 0) return;
             double scaled = scaleSeconds().eval(value) * factor * seconds();
             int secs = Mth.clamp((int) Math.round(scaled), 0, 600);
-            if (secs > 0) player.setSecondsOnFire(secs);
+            if (secs > 0) player.igniteForSeconds(secs);
         }
     }
 
     /** Add temporary attribute modifiers (e.g. max health, movement). */
     record Attribute(
-            net.minecraft.world.entity.ai.attributes.Attribute attribute,
+            Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute,
             UUID uuid,
             String name,
             double amount,
@@ -153,7 +156,7 @@ public sealed interface Action permits Action.Potion, Action.Damage, Action.Fire
             int durationTicks,
             Scaling scaleAmount
     ) implements Action {
-        public static final Codec<Attribute> CODEC = RecordCodecBuilder.create(i -> i.group(
+        public static final MapCodec<Attribute> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 TimedAttributeEffects.ATTRIBUTE_CODEC.fieldOf("attribute").forGetter(Attribute::attribute),
                 Codec.STRING.xmap(UUID::fromString, UUID::toString).fieldOf("uuid").forGetter(Attribute::uuid),
                 Codec.STRING.fieldOf("name").forGetter(Attribute::name),
@@ -196,7 +199,7 @@ public sealed interface Action permits Action.Potion, Action.Damage, Action.Fire
             Scaling intensity,
             int durationTicks
     ) implements Action {
-        public static final Codec<ClientFx> CODEC = RecordCodecBuilder.create(i -> i.group(
+        public static final MapCodec<ClientFx> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 ClientFxId.CODEC.fieldOf("fxId").forGetter(ClientFx::fxId),
                 Scaling.CODEC.optionalFieldOf("intensity", new Scaling.Constant(1.0)).forGetter(ClientFx::intensity),
                 Codec.INT.optionalFieldOf("durationTicks", 40).forGetter(ClientFx::durationTicks)
@@ -221,16 +224,16 @@ public sealed interface Action permits Action.Potion, Action.Damage, Action.Fire
         }
     }
 
-    private static DataResult<MobEffect> decodeMobEffect(ResourceLocation effectId) {
-        MobEffect effect = ForgeRegistries.MOB_EFFECTS.getValue(effectId);
+    private static DataResult<Holder<MobEffect>> decodeMobEffect(Identifier effectId) {
+        Holder<MobEffect> effect = BuiltInRegistries.MOB_EFFECT.get(effectId).orElse(null);
         if (effect == null) {
             return DataResult.error(() -> "Unknown mob effect '" + effectId + "'");
         }
         return DataResult.success(effect);
     }
 
-    private static ResourceLocation encodeMobEffect(MobEffect effect) {
-        ResourceLocation effectId = ForgeRegistries.MOB_EFFECTS.getKey(effect);
+    private static Identifier encodeMobEffect(Holder<MobEffect> effect) {
+        Identifier effectId = effect.unwrapKey().orElseThrow().identifier();
         if (effectId == null) {
             throw new IllegalStateException("Cannot encode unregistered mob effect " + effect);
         }

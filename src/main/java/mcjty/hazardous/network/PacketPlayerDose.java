@@ -2,42 +2,45 @@ package mcjty.hazardous.network;
 
 import mcjty.hazardous.Hazardous;
 import mcjty.hazardous.client.ClientData;
-import mcjty.lib.network.CustomPacketPayload;
-import mcjty.lib.network.PlayPayloadContext;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
 
 import java.util.HashMap;
 import java.util.Map;
 
-public record PacketPlayerDose(Map<ResourceLocation, Double> values) implements CustomPacketPayload {
+public record PacketPlayerDose(Map<Identifier, Double> values) implements CustomPacketPayload {
 
-    public static final ResourceLocation ID = new ResourceLocation(Hazardous.MODID, "playerdose");
+    public static final Identifier ID = Identifier.fromNamespaceAndPath(Hazardous.MODID, "playerdose");
+
+    public static final Type<PacketPlayerDose> TYPE = new Type<>(ID);
+    public static final StreamCodec<FriendlyByteBuf, PacketPlayerDose> STREAM_CODEC =
+            StreamCodec.ofMember(PacketPlayerDose::write, PacketPlayerDose::create);
+
+    @Override
+    public Type<PacketPlayerDose> type() {
+        return TYPE;
+    }
 
     public static PacketPlayerDose create(FriendlyByteBuf buf) {
-        Map<ResourceLocation, Double> values = new HashMap<>();
+        Map<Identifier, Double> values = new HashMap<>();
         int size = buf.readInt();
         for (int i = 0; i < size; i++) {
-            values.put(buf.readResourceLocation(), buf.readDouble());
+            values.put(buf.readIdentifier(), buf.readDouble());
         }
         return new PacketPlayerDose(values);
     }
 
-    @Override
     public void write(FriendlyByteBuf buf) {
         buf.writeInt(values.size());
-        for (Map.Entry<ResourceLocation, Double> entry : values.entrySet()) {
-            buf.writeResourceLocation(entry.getKey());
+        for (Map.Entry<Identifier, Double> entry : values.entrySet()) {
+            buf.writeIdentifier(entry.getKey());
             buf.writeDouble(entry.getValue());
         }
     }
 
-    @Override
-    public ResourceLocation id() {
-        return ID;
-    }
-
-    public void handle(PlayPayloadContext ctx) {
-        ctx.workHandler().submitAsync(() -> ctx.player().ifPresent(player -> ClientData.setDoseValues(values)));
+    public void handle() {
+        ClientData.setDoseValues(values);
     }
 }

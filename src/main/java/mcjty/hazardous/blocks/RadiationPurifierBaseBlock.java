@@ -6,7 +6,7 @@ import mcjty.lib.blocks.RotationType;
 import mcjty.lib.builder.BlockBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.InteractionHand;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -14,11 +14,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -30,8 +30,8 @@ public class RadiationPurifierBaseBlock extends BaseBlock {
 
     public static final BooleanProperty FORMED = BooleanProperty.create("formed");
 
-    public RadiationPurifierBaseBlock() {
-        super(new BlockBuilder().properties(Properties.copy(Blocks.IRON_BLOCK).noOcclusion()));
+    public RadiationPurifierBaseBlock(Properties properties) {
+        super(new BlockBuilder().properties(properties));
         registerDefaultState(defaultBlockState()
                 .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH)
                 .setValue(FORMED, false));
@@ -65,31 +65,28 @@ public class RadiationPurifierBaseBlock extends BaseBlock {
 
     @Override
     public void neighborChanged(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos,
-                                @Nonnull Block neighborBlock, @Nonnull BlockPos neighborPos, boolean moving) {
-        super.neighborChanged(state, level, pos, neighborBlock, neighborPos, moving);
+                                @Nonnull Block neighborBlock, @Nullable Orientation orientation, boolean moving) {
+        super.neighborChanged(state, level, pos, neighborBlock, orientation, moving);
         updateAdjacentControllers(level, pos);
     }
 
     @Override
-    public void onRemove(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos,
-                         @Nonnull BlockState newState, boolean moving) {
-        super.onRemove(state, level, pos, newState, moving);
-        if (!state.is(newState.getBlock())) {
-            updateAdjacentControllers(level, pos);
-        }
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean moving) {
+        super.affectNeighborsAfterRemoval(state, level, pos, moving);
+        updateAdjacentControllers(level, pos);
     }
 
     @Nonnull
     @Override
-    public InteractionResult use(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos,
-                                 @Nonnull Player player, @Nonnull InteractionHand hand, @Nonnull BlockHitResult hit) {
+    public InteractionResult useWithoutItem(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos,
+                                 @Nonnull Player player, @Nonnull BlockHitResult hit) {
         BlockPos controllerPos = findController(level, pos);
         if (controllerPos == null) {
-            return super.use(state, level, pos, player, hand, hit);
+            return super.useWithoutItem(state, level, pos, player, hit);
         }
         BlockState controllerState = level.getBlockState(controllerPos);
         BlockHitResult controllerHit = new BlockHitResult(hit.getLocation(), hit.getDirection(), controllerPos, hit.isInside());
-        return controllerState.use(level, player, hand, controllerHit);
+        return controllerState.useWithoutItem(level, player, controllerHit);
     }
 
     @Nullable
@@ -107,7 +104,7 @@ public class RadiationPurifierBaseBlock extends BaseBlock {
     }
 
     private static void updateAdjacentControllers(Level level, BlockPos basePos) {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return;
         }
         for (Direction direction : Direction.Plane.HORIZONTAL) {
