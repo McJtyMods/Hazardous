@@ -6,31 +6,28 @@ import mcjty.hazardous.setup.Config;
 import mcjty.hazardous.setup.HazardousTags;
 import mcjty.hazardous.setup.Registration;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
-import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 
 import java.util.List;
 import java.util.Locale;
 
 public class ItemEmissionTooltipHandler {
 
-    public static void onItemTooltip(ItemTooltipEvent event) {
-        ItemStack stack = event.getItemStack();
-        if (event.getEntity() == null || stack == null || stack.isEmpty()) {
+    public static void append(ItemStack stack, List<Component> tooltip) {
+        if (stack.isEmpty()) {
             return;
         }
 
-        addProtectiveArmorTooltip(stack, event.getToolTip());
+        addProtectiveArmorTooltip(stack, tooltip);
 
         List<HazardManager.TooltipEmission> emissions = ClientItemEmissionData.getEmissions(stack);
         if (emissions.isEmpty()) {
             return;
         }
 
-        List<Component> tooltip = event.getToolTip();
         tooltip.add(Component.translatable("message.hazardous.emission.carried").withStyle(ChatFormatting.YELLOW));
         for (HazardManager.TooltipEmission emission : emissions) {
             tooltip.add(Component.literal(String.format(Locale.ROOT, "  %s: %.2f",
@@ -44,7 +41,7 @@ public class ItemEmissionTooltipHandler {
         if (!stack.is(HazardousTags.PROTECTIVE_ARMOR) || stack.is(Registration.GASMASK.get())) {
             return;
         }
-        if (!(stack.getItem() instanceof ArmorItem)) {
+        if (!stack.has(DataComponents.EQUIPPABLE)) {
             return;
         }
 

@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "hazardous",
+  "version": "${version}",
+  "name": "Hazardous",
+  "description": "Data-driven hazards, radiation, and protective equipment.",
+  "authors": [
+    "McJty"
+  ],
+  "contact": {
+    "sources": "https://github.com/McJtyMods/Hazardous",
+    "issues": "https://github.com/McJtyMods/Hazardous/issues"
+  },
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "mcjty.hazardous.Hazardous"
+    ],
+    "client": [
+      "mcjty.hazardous.client.ClientRegistration"
+    ],
+    "fabric-datagen": [
+      "mcjty.hazardous.datagen.FabricDataGen"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": "=26.1.2",
+    "java": ">=25",
+    "fabric-api": ">=0.155.3+26.1.2",
+    "forgeconfigapiport": ">=26.1.5",
+    "mcjtylib": ">=26.1.2-10.0.3-fabric"
+  },
+  "mixins": [
+    "hazardous.mixins.json"
+  ],
+  "suggests": {
+    "trinkets_updated": "*"
+  }
+}

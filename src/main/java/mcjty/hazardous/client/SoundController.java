@@ -12,13 +12,10 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.resources.sounds.TickableSoundInstance;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.client.sounds.WeighedSoundEvents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.client.event.sound.PlaySoundEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 
 import java.util.OptionalDouble;
 
@@ -36,10 +33,7 @@ public class SoundController {
     private static boolean filterRepairPending = false;
     private static int filterRepairTimeout = 0;
 
-    public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) {
-            return;
-        }
+    public static void onClientTick() {
 
         Minecraft minecraft = Minecraft.getInstance();
         if (Config.getClampedMasterSoundVolume() <= 0.0f) {
@@ -57,14 +51,7 @@ public class SoundController {
         updatePillsShowSound(minecraft);
     }
 
-    public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
-        PlayerInteractEvent.RightClickItem rightClick = event;
-        if (!(rightClick.getEntity() instanceof LocalPlayer player)) {
-            return;
-        }
-        if (!rightClick.getItemStack().is(Registration.FILTER.get())) {
-            return;
-        }
+    public static void startFilterRepair(LocalPlayer player) {
         if (Config.getClampedMasterSoundVolume() <= 0.0f) {
             return;
         }
@@ -79,28 +66,21 @@ public class SoundController {
         filterRepairTimeout = 10;
     }
 
-    public static void onPlaySound(PlaySoundEvent event) {
-        SoundInstance sound = event.getSound();
+    public static SoundInstance adjustVolume(SoundInstance sound) {
         if (sound == null) {
-            return;
+            return null;
         }
 
-        ResourceLocation location = sound.getLocation();
+        Identifier location = sound.getIdentifier();
         if (!Hazardous.MODID.equals(location.getNamespace())) {
-            return;
+            return sound;
         }
 
-        float masterVolume = Config.getClampedMasterSoundVolume();
-        if (masterVolume <= 0.0f) {
-            event.setSound(null);
-            return;
+        if (sound instanceof TickableSoundInstance || sound instanceof MasterVolumeSoundInstance) {
+            return sound;
         }
 
-        if (sound instanceof TickableSoundInstance) {
-            return;
-        }
-
-        event.setSound(new MasterVolumeSoundInstance(sound));
+        return new MasterVolumeSoundInstance(sound);
     }
 
     private static void updateGeigerSound(Minecraft minecraft) {
@@ -234,7 +214,7 @@ public class SoundController {
             return;
         }
 
-        int selectedSlot = player.getInventory().selected;
+        int selectedSlot = player.getInventory().getSelectedSlot();
         if (!pillsSelectionInitialized) {
             pillsSelectionInitialized = true;
             lastSelectedSlot = selectedSlot;
@@ -245,7 +225,7 @@ public class SoundController {
         }
 
         lastSelectedSlot = selectedSlot;
-        ItemStack selectedStack = player.getInventory().getSelected();
+        ItemStack selectedStack = player.getMainHandItem();
         if (!isPills(selectedStack)) {
             return;
         }
@@ -487,8 +467,8 @@ public class SoundController {
         }
 
         @Override
-        public ResourceLocation getLocation() {
-            return delegate.getLocation();
+        public Identifier getIdentifier() {
+            return delegate.getIdentifier();
         }
 
         @Override

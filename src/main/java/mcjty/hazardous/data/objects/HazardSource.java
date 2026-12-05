@@ -2,16 +2,20 @@ package mcjty.hazardous.data.objects;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import mcjty.hazardous.util.BiomeMatcher;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.TagParser;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 
 import java.util.List;
 import java.util.Optional;
@@ -22,21 +26,21 @@ import java.util.Set;
  * Points to a HazardType for shared blocking/exposure/effects while keeping source-specific falloff.
  */
 public record HazardSource(
-        ResourceLocation hazardType,
+        Identifier hazardType,
         Falloff falloff,
         Transmission transmission,
         Association association
 ) {
     public static final Codec<HazardSource> CODEC = RecordCodecBuilder.create(instance ->
             instance.group(
-                    ResourceLocation.CODEC.fieldOf("hazardType").forGetter(HazardSource::hazardType),
+                    Identifier.CODEC.fieldOf("hazardType").forGetter(HazardSource::hazardType),
                     Falloff.CODEC.fieldOf("falloff").forGetter(HazardSource::falloff),
                     Transmission.CODEC.fieldOf("transmission").forGetter(HazardSource::transmission),
                     Association.CODEC.fieldOf("association").forGetter(HazardSource::association)
             ).apply(instance, HazardSource::new));
 
     public sealed interface Falloff permits Falloff.None, Falloff.InverseSquare, Falloff.Linear, Falloff.Exponential {
-        Codec<Falloff> CODEC = ExtraCodecs.lazyInitializedCodec(() -> Codec.STRING.dispatch("type",
+        Codec<Falloff> CODEC = Codec.lazyInitialized(() -> Codec.STRING.dispatch("type",
                 HazardSource::falloffType,
                 HazardSource::getFalloffCodec));
 
@@ -50,12 +54,12 @@ public record HazardSource(
 
         record None() implements Falloff {
             public static final None INSTANCE = new None();
-            public static final Codec<None> CODEC = Codec.unit(INSTANCE);
+            public static final MapCodec<None> CODEC = MapCodec.unit(INSTANCE);
         }
 
         /** intensity *= 1 / (d^2) (with clamp to avoid infinity) */
         record InverseSquare(double minDistance) implements Falloff {
-            public static final Codec<InverseSquare> CODEC = RecordCodecBuilder.create(instance ->
+            public static final MapCodec<InverseSquare> CODEC = RecordCodecBuilder.mapCodec(instance ->
                     instance.group(
                             Codec.DOUBLE.fieldOf("minDistance").forGetter(InverseSquare::minDistance)
                     ).apply(instance, InverseSquare::new));
@@ -70,7 +74,7 @@ public record HazardSource(
         /** intensity *= max(0, 1 - d/maxDistance) */
         record Linear() implements Falloff {
             public static final Linear INSTANCE = new Linear();
-            public static final Codec<Linear> CODEC = Codec.unit(INSTANCE);
+            public static final MapCodec<Linear> CODEC = MapCodec.unit(INSTANCE);
 
             @Override
             public double apply(double base, double d, int maxDistance) {
@@ -84,7 +88,7 @@ public record HazardSource(
 
         /** intensity *= exp(-k * d) */
         record Exponential(double k) implements Falloff {
-            public static final Codec<Exponential> CODEC = RecordCodecBuilder.create(instance ->
+            public static final MapCodec<Exponential> CODEC = RecordCodecBuilder.mapCodec(instance ->
                     instance.group(
                             Codec.DOUBLE.fieldOf("k").forGetter(Exponential::k)
                     ).apply(instance, Exponential::new));
@@ -115,7 +119,7 @@ public record HazardSource(
             }
         }
 
-        Codec<Transmission> CODEC = ExtraCodecs.lazyInitializedCodec(() -> Codec.STRING.dispatch("type",
+        Codec<Transmission> CODEC = Codec.lazyInitialized(() -> Codec.STRING.dispatch("type",
                 HazardSource::transmissionType,
                 HazardSource::getTransmissionCodec));
 
@@ -131,7 +135,7 @@ public record HazardSource(
                 double nightMultiplier,
                 double indoorLeak
         ) implements Transmission {
-            public static final Codec<Sky> CODEC = RecordCodecBuilder.create(instance ->
+            public static final MapCodec<Sky> CODEC = RecordCodecBuilder.mapCodec(instance ->
                     instance.group(
                             Codec.DOUBLE.fieldOf("baseIntensity").forGetter(Sky::baseIntensity),
                             Codec.BOOL.fieldOf("requiresDirectSky").forGetter(Sky::requiresDirectSky),
@@ -166,7 +170,7 @@ public record HazardSource(
                 boolean requiresLineOfSight,
                 double airAttenuationPerBlock
         ) implements Transmission {
-            public static final Codec<Point> CODEC = RecordCodecBuilder.create(instance ->
+            public static final MapCodec<Point> CODEC = RecordCodecBuilder.mapCodec(instance ->
                     instance.group(
                             Codec.DOUBLE.fieldOf("baseIntensity").forGetter(Point::baseIntensity),
                             Codec.INT.fieldOf("maxDistance").forGetter(Point::maxDistance),
@@ -198,7 +202,7 @@ public record HazardSource(
         record Contact(
                 double baseIntensity
         ) implements Transmission {
-            public static final Codec<Contact> CODEC = RecordCodecBuilder.create(instance ->
+            public static final MapCodec<Contact> CODEC = RecordCodecBuilder.mapCodec(instance ->
                     instance.group(
                             Codec.DOUBLE.fieldOf("baseIntensity").forGetter(Contact::baseIntensity)
                     ).apply(instance, Contact::new));
@@ -239,17 +243,17 @@ public record HazardSource(
             R item(HazardType type, Association.Item a);
         }
 
-        Codec<Association> CODEC = ExtraCodecs.lazyInitializedCodec(() -> Codec.STRING.dispatch("type",
+        Codec<Association> CODEC = Codec.lazyInitialized(() -> Codec.STRING.dispatch("type",
                 HazardSource::associationType,
                 HazardSource::getAssociationCodec));
 
         /**
          * Hazard applies to an entire level/dimension.
          */
-        record Level(ResourceLocation level) implements Association {
-            public static final Codec<Level> CODEC = RecordCodecBuilder.create(instance ->
+        record Level(Identifier level) implements Association {
+            public static final MapCodec<Level> CODEC = RecordCodecBuilder.mapCodec(instance ->
                     instance.group(
-                            ResourceLocation.CODEC.fieldOf("level").forGetter(Level::level)
+                            Identifier.CODEC.fieldOf("level").forGetter(Level::level)
                     ).apply(instance, Level::new));
 
             @Override
@@ -268,10 +272,10 @@ public record HazardSource(
          * For item entities, optional stack predicates can further filter the dropped item.
          * Point search distance comes from transmission.maxDistance.
          */
-        record EntityType(List<ResourceLocation> entityTypes, List<Item.ItemStackPredicate> stacks) implements Association {
-            public static final Codec<EntityType> CODEC = RecordCodecBuilder.create(instance ->
+        record EntityType(List<Identifier> entityTypes, List<Item.ItemStackPredicate> stacks) implements Association {
+            public static final MapCodec<EntityType> CODEC = RecordCodecBuilder.mapCodec(instance ->
                     instance.group(
-                            ResourceLocation.CODEC.listOf().fieldOf("entityTypes").forGetter(EntityType::entityTypes),
+                            Identifier.CODEC.listOf().fieldOf("entityTypes").forGetter(EntityType::entityTypes),
                             Item.ItemStackPredicate.CODEC.listOf().optionalFieldOf("stacks", List.of()).forGetter(EntityType::stacks),
                             Codec.DOUBLE.optionalFieldOf("maxDistance").forGetter(a -> Optional.empty())
                     ).apply(instance, (entityTypes, stacks, ignoredMaxDistance) -> new EntityType(entityTypes, stacks)));
@@ -290,10 +294,10 @@ public record HazardSource(
         /**
          * Hazard is attached to explicit locations inside a level.
          */
-        record Locations(ResourceLocation level, List<BlockPos> positions) implements Association {
-            public static final Codec<Locations> CODEC = RecordCodecBuilder.create(instance ->
+        record Locations(Identifier level, List<BlockPos> positions) implements Association {
+            public static final MapCodec<Locations> CODEC = RecordCodecBuilder.mapCodec(instance ->
                     instance.group(
-                            ResourceLocation.CODEC.fieldOf("level").forGetter(Locations::level),
+                            Identifier.CODEC.fieldOf("level").forGetter(Locations::level),
                             BlockPos.CODEC.listOf().fieldOf("positions").forGetter(Locations::positions)
                     ).apply(instance, Locations::new));
 
@@ -312,7 +316,7 @@ public record HazardSource(
          * Hazard is attached to everything inside a biome.
          */
         record Biome(BiomeMatcher biome) implements Association {
-            public static final Codec<Biome> CODEC = RecordCodecBuilder.create(instance ->
+            public static final MapCodec<Biome> CODEC = RecordCodecBuilder.mapCodec(instance ->
                     instance.group(
                             BiomeMatcher.CODEC.fieldOf("biome").forGetter(Biome::biome)
                     ).apply(instance, Biome::new));
@@ -333,7 +337,7 @@ public record HazardSource(
          */
         record City(Optional<String> style, List<String> buildings, List<String> multibuildings) implements Association {
             public static final City INSTANCE = new City(Optional.empty(), List.of(), List.of());
-            public static final Codec<City> CODEC = RecordCodecBuilder.create(instance ->
+            public static final MapCodec<City> CODEC = RecordCodecBuilder.mapCodec(instance ->
                     instance.group(
                             Codec.STRING.optionalFieldOf("style").forGetter(City::style),
                             Codec.STRING.listOf().optionalFieldOf("buildings", List.of()).forGetter(City::buildings),
@@ -355,11 +359,11 @@ public record HazardSource(
          * Hazard is attached to specific blocks or block tags.
          * Point search distance comes from transmission.maxDistance.
          */
-        record Block(ResourceLocation blockOrTag, boolean isTag) implements Association {
-            public static final Codec<Block> CODEC = RecordCodecBuilder.create(instance ->
+        record Block(Identifier blockOrTag, boolean isTag) implements Association {
+            public static final MapCodec<Block> CODEC = RecordCodecBuilder.mapCodec(instance ->
                     instance.group(
-                            ResourceLocation.CODEC.optionalFieldOf("block").forGetter(a -> a.isTag() ? Optional.empty() : Optional.of(a.blockOrTag())),
-                            ResourceLocation.CODEC.optionalFieldOf("tag").forGetter(a -> a.isTag() ? Optional.of(a.blockOrTag()) : Optional.empty()),
+                            Identifier.CODEC.optionalFieldOf("block").forGetter(a -> a.isTag() ? Optional.empty() : Optional.of(a.blockOrTag())),
+                            Identifier.CODEC.optionalFieldOf("tag").forGetter(a -> a.isTag() ? Optional.of(a.blockOrTag()) : Optional.empty()),
                             Codec.DOUBLE.optionalFieldOf("maxDistance").forGetter(a -> Optional.empty())
                     ).apply(instance, (block, tag, ignoredMaxDistance) -> {
                         if (block.isPresent() == tag.isPresent()) {
@@ -384,7 +388,7 @@ public record HazardSource(
          * Point search distance comes from transmission.maxDistance.
          */
         record Item(List<ItemStackPredicate> stacks) implements Association {
-            public static final Codec<Item> CODEC = RecordCodecBuilder.create(instance ->
+            public static final MapCodec<Item> CODEC = RecordCodecBuilder.mapCodec(instance ->
                     instance.group(
                             ItemStackPredicate.CODEC.listOf().fieldOf("stacks").forGetter(Item::stacks),
                             Codec.DOUBLE.optionalFieldOf("maxDistance").forGetter(a -> Optional.empty())
@@ -403,11 +407,11 @@ public record HazardSource(
             /**
              * Matches a carried stack by item id or item tag, with optional minimum count and NBT.
              */
-            public record ItemStackPredicate(ResourceLocation itemOrTag, boolean isTag, int count, Optional<CompoundTag> nbt) {
+            public record ItemStackPredicate(Identifier itemOrTag, boolean isTag, int count, Optional<CompoundTag> nbt) {
                 private static final Codec<CompoundTag> SNBT_CODEC = Codec.STRING.comapFlatMap(
                         s -> {
                             try {
-                                return DataResult.success(TagParser.parseTag(s));
+                                return DataResult.success(TagParser.parseCompoundFully(s));
                             } catch (Exception e) {
                                 return DataResult.error(() -> "Invalid SNBT in item association: " + e.getMessage());
                             }
@@ -417,8 +421,8 @@ public record HazardSource(
 
                 public static final Codec<ItemStackPredicate> CODEC = RecordCodecBuilder.create(instance ->
                         instance.group(
-                                ResourceLocation.CODEC.optionalFieldOf("item").forGetter(a -> a.isTag() ? Optional.empty() : Optional.of(a.itemOrTag())),
-                                ResourceLocation.CODEC.optionalFieldOf("tag").forGetter(a -> a.isTag() ? Optional.of(a.itemOrTag()) : Optional.empty()),
+                                Identifier.CODEC.optionalFieldOf("item").forGetter(a -> a.isTag() ? Optional.empty() : Optional.of(a.itemOrTag())),
+                                Identifier.CODEC.optionalFieldOf("tag").forGetter(a -> a.isTag() ? Optional.of(a.itemOrTag()) : Optional.empty()),
                                 Codec.INT.optionalFieldOf("count", 1).forGetter(ItemStackPredicate::count),
                                 SNBT_CODEC.optionalFieldOf("nbt").forGetter(ItemStackPredicate::nbt)
                         ).apply(instance, (item, tag, count, nbt) -> {
@@ -439,16 +443,16 @@ public record HazardSource(
                         if (!stack.is(TagKey.create(Registries.ITEM, itemOrTag))) {
                             return false;
                         }
-                    } else if (!itemOrTag.equals(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()))) {
+                    } else if (!itemOrTag.equals(BuiltInRegistries.ITEM.getKey(stack.getItem()))) {
                         return false;
                     }
-                    return nbt.isEmpty() || stack.getTag() != null && net.minecraft.nbt.NbtUtils.compareNbt(nbt.get(), stack.getTag(), true);
+                    return nbt.isEmpty() || NbtUtils.compareNbt(nbt.get(), stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag(), true);
                 }
             }
         }
     }
 
-    private static Codec<? extends Transmission> getTransmissionCodec(String type) {
+    private static MapCodec<? extends Transmission> getTransmissionCodec(String type) {
         return switch (type) {
             case "sky" -> Transmission.Sky.CODEC;
             case "point" -> Transmission.Point.CODEC;
@@ -468,7 +472,7 @@ public record HazardSource(
         throw new IllegalStateException("Unknown transmission: " + transmission);
     }
 
-    private static Codec<? extends Falloff> getFalloffCodec(String type) {
+    private static MapCodec<? extends Falloff> getFalloffCodec(String type) {
         return switch (type) {
             case "none" -> Falloff.None.CODEC;
             case "inverse_square" -> Falloff.InverseSquare.CODEC;
@@ -491,7 +495,7 @@ public record HazardSource(
         throw new IllegalStateException("Unknown falloff: " + falloff);
     }
 
-    private static Codec<? extends Association> getAssociationCodec(String type) {
+    private static MapCodec<? extends Association> getAssociationCodec(String type) {
         return switch (type) {
             case "level" -> Association.Level.CODEC;
             case "entity_type" -> Association.EntityType.CODEC;

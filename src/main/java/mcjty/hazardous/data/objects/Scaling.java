@@ -1,14 +1,13 @@
 package mcjty.hazardous.data.objects;
 
-
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.Mth;
 
 /** Scaling functions: maps value -> factor (often 0..1 but not required). */
 public sealed interface Scaling permits Scaling.Constant, Scaling.Linear01, Scaling.Clamp, Scaling.Power {
-    private static Codec<? extends Scaling> scalingCodec(String type) {
+    private static MapCodec<? extends Scaling> scalingCodec(String type) {
         return switch (type) {
             case "constant" -> Scaling.Constant.CODEC;
             case "linear01" -> Scaling.Linear01.CODEC;
@@ -18,7 +17,7 @@ public sealed interface Scaling permits Scaling.Constant, Scaling.Linear01, Scal
         };
     }
 
-    Codec<Scaling> CODEC = ExtraCodecs.lazyInitializedCodec(() -> Codec.STRING.dispatch(
+    Codec<Scaling> CODEC = Codec.lazyInitialized(() -> Codec.STRING.dispatch(
             "type",
             Scaling::scalingType,
             Scaling::scalingCodec
@@ -46,7 +45,7 @@ public sealed interface Scaling permits Scaling.Constant, Scaling.Linear01, Scal
     }
 
     record Constant(double value) implements Scaling {
-        public static final Codec<Constant> CODEC = RecordCodecBuilder.create(i -> i.group(
+        public static final MapCodec<Constant> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Codec.DOUBLE.fieldOf("value").forGetter(Constant::value)
         ).apply(i, Constant::new));
 
@@ -58,7 +57,7 @@ public sealed interface Scaling permits Scaling.Constant, Scaling.Linear01, Scal
 
     /** factor = clamp((v - min) / (max - min), 0..1) */
     record Linear01(double min, double max) implements Scaling {
-        public static final Codec<Linear01> CODEC = RecordCodecBuilder.create(i -> i.group(
+        public static final MapCodec<Linear01> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Codec.DOUBLE.fieldOf("min").forGetter(Linear01::min),
                 Codec.DOUBLE.fieldOf("max").forGetter(Linear01::max)
         ).apply(i, Linear01::new));
@@ -70,7 +69,7 @@ public sealed interface Scaling permits Scaling.Constant, Scaling.Linear01, Scal
     }
 
     record Clamp(Scaling inner, double min, double max) implements Scaling {
-        public static final Codec<Clamp> CODEC = RecordCodecBuilder.create(i -> i.group(
+        public static final MapCodec<Clamp> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Scaling.CODEC.fieldOf("inner").forGetter(Clamp::inner),
                 Codec.DOUBLE.fieldOf("min").forGetter(Clamp::min),
                 Codec.DOUBLE.fieldOf("max").forGetter(Clamp::max)
@@ -84,7 +83,7 @@ public sealed interface Scaling permits Scaling.Constant, Scaling.Linear01, Scal
 
     /** factor = pow(inner, exponent) */
     record Power(Scaling inner, double exponent) implements Scaling {
-        public static final Codec<Power> CODEC = RecordCodecBuilder.create(i -> i.group(
+        public static final MapCodec<Power> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Scaling.CODEC.fieldOf("inner").forGetter(Power::inner),
                 Codec.DOUBLE.fieldOf("exponent").forGetter(Power::exponent)
         ).apply(i, Power::new));
