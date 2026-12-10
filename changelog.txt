@@ -1,3 +1,6 @@
+26.1.2-3.0.1-fabric:
+- Fixed a Fabric client crash when loading the HUD or inventory status-effect display.
+
 26.1.2-3.0.0-fabric:
 - Port Hazardous to Minecraft 26.1.2 on Fabric.
 
